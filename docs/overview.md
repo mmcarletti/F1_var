@@ -26,21 +26,7 @@ autor humano con nombre y una justificación escrita. Si en el futuro se suma in
 artificial (para resumir un video o detectar una salida de pista), lo que produzca es evidencia o
 un borrador, nunca el veredicto.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant D as Detectores (código)
-    participant C as Tabla de casos
-    participant R as Comisario (humano)
-    participant A as Registro inmutable
-    D->>C: propone un candidato con evidencia y umbrales
-    C-->>A: queda registrado
-    R->>C: revisa en modo ciego (Auto A / Auto B)
-    R->>C: decide y justifica (sanciona o descarta)
-    C-->>A: queda registrado quién, qué y cuándo
-    Note over R,C: recién ahora se revela la identidad
-    C-->>A: cualquier cambio posterior también queda
-```
+![Quién decide: los detectores proponen, el comisario revisa a ciegas y decide, y cada paso queda en el registro inmutable](img/who-decides.svg)
 
 Cuando exista el flujo de revisión, esta regla se va a hacer cumplir con permisos: el código que
 detecta no puede escribir los campos de la decisión. El detalle está en

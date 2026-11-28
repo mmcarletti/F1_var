@@ -37,80 +37,11 @@ IAM:
 - Cada cambio de la tabla pasa por el stream a un registro inmutable (S3 Object Lock): si
   alguien edita una decisión, la versión anterior queda.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant D as Detectores (código)
-    participant C as DynamoDB: casos
-    participant R as Comisario (humano)
-    participant A as Auditoría WORM (S3 Object Lock)
-
-    D->>C: crea candidato (estado PENDIENTE, evidencia, umbrales)
-    C-->>A: stream: candidato creado
-    R->>C: lee el caso en modo ciego ("Auto A / Auto B")
-    R->>C: registra decisión + justificación (sanciona / descarta)
-    C-->>A: stream: decisión, autor y hora
-    Note over R,C: recién ahora se revela la identidad del piloto
-    C-->>A: stream: cualquier cambio posterior también queda
-```
+![Quién decide: los detectores proponen, el comisario revisa a ciegas y decide, y cada paso queda en el registro inmutable](img/who-decides.svg)
 
 ## 2. Lo que existe hoy
 
-```mermaid
-flowchart LR
-    subgraph EXT["Fuentes externas"]
-        OF["OpenF1 API<br/>(datos históricos 2023+)"]
-        MV["MultiViewer API<br/>(sectores de comisarios)"]
-    end
-
-    subgraph LOCAL["Tu máquina"]
-        CLI["f1var CLI<br/>ingest · detect · circuit"]
-        PQ[("data/raw/*.parquet")]
-        CSV["candidates.csv<br/>(+ mapeo ciego aparte)"]
-        YAML["config/circuits/*.yaml"]
-    end
-
-    subgraph GH["GitHub (repo público)"]
-        CI["ci.yml<br/>ruff + pytest"]
-        TFW["terraform.yml<br/>validate · plan en PR · apply en main"]
-    end
-
-    subgraph AWS["AWS · cuenta personal · us-east-1"]
-        subgraph BOOT["infra/bootstrap · APLICADO"]
-            OIDC["OIDC GitHub"]
-            RP["rol f1var-github-plan<br/>(solo lectura)"]
-            RA["rol f1var-github-apply<br/>(PowerUser + IAM con boundary)"]
-            BND["f1var-workload-boundary"]
-            ST[("S3 f1var-tfstate")]
-            BUD["Budget USD 50/mes<br/>(sin créditos)"]
-        end
-        subgraph DEV["infra/envs/dev · EN EL PR, SIN APLICAR"]
-            LAKE[("S3 lake")]
-            GLUE["Glue Data Catalog"]
-            ATH["Athena workgroup<br/>(corte 10 GB/query)"]
-            DDB[("DynamoDB casos<br/>on-demand + stream")]
-            AUD[("S3 auditoría<br/>Object Lock")]
-        end
-    end
-
-    OF --> CLI
-    MV --> CLI
-    CLI --> PQ --> CLI
-    CLI --> CSV
-    CLI --> YAML
-    CLI -. "ingest --s3 (opcional)" .-> LAKE
-
-    TFW -- "OIDC (sin claves)" --> OIDC
-    OIDC --> RP
-    OIDC --> RA
-    RP --> ST
-    RA --> ST
-    RA -. "crea roles solo con" .-> BND
-    RA -. "apply al mergear" .-> DEV
-    GLUE --- LAKE
-    ATH --> LAKE
-    DDB -. "stream: sin consumidor todavía" .-> AUD
-```
+![Estado actual: cómputo local, bootstrap aplicado en AWS, envs/dev en el PR sin aplicar y la Lambda auditora solo en código](img/current-state.svg)
 
 **Qué corre y dónde:**
 
@@ -178,21 +109,7 @@ flowchart LR
 
 Nada de esto existe todavía. Queda como dirección, no como compromiso.
 
-```mermaid
-flowchart TB
-    SRC["OpenF1 en vivo / replay histórico<br/>+ clips de video"] --> KIN["Kinesis Data Streams"]
-    KIN --> FL["Managed Service for Apache Flink<br/>(reglas por sector en tiempo real)"]
-    FL -- "evento: candidato" --> EB["EventBridge"]
-    EB --> SF["Step Functions<br/>(arma el expediente)"]
-    SF --> CLIP["recorte de clip ±5 s"]
-    SF --> SM["SageMaker endpoint asíncrono<br/>(visión: límites de pista, toques)<br/>escala a cero"]
-    SF --> BR["Bedrock<br/>(resumen del clip, casos similares<br/>desde una Knowledge Base)"]
-    CLIP & SM & BR --> DDB[("DynamoDB casos")]
-    DDB --> UI["panel de comisarios<br/>(modo ciego)"]
-    UI -- "decisión humana" --> DDB
-    DDB -- stream --> AUD[("auditoría WORM")]
-    AUD --> PUB["portal público de decisiones"]
-```
+![Visión de las fases 2 a 4: Kinesis, Flink, EventBridge, Step Functions, SageMaker, Bedrock, DynamoDB y el panel de comisarios con Cognito](img/future.svg)
 
 - **Fase 2, replay en vivo:** reemitir sesiones históricas a Kinesis a velocidad real y correr
   las reglas en Flink. Es la forma de probar el tiempo real sin pagar los datos en vivo.
@@ -207,14 +124,7 @@ sección 1.
 
 ## 5. Registro de auditoría encadenado
 
-```mermaid
-flowchart LR
-    T[("DynamoDB casos")] -- "stream<br/>(imagen vieja y nueva)" --> L["Lambda audit-writer"]
-    L -- "1. lee HEAD" --> H["chain/HEAD<br/>(hash + seq del último)"]
-    L -- "2. escribe cada evento<br/>(If-None-Match)" --> E[("chain/entries/HASH.json<br/>Object Lock")]
-    L -- "3. mueve HEAD<br/>(If-Match)" --> H
-    V["f1var audit-verify"] -- "recorre desde HEAD<br/>y recalcula hashes" --> E
-```
+![Cadena de auditoría: la Lambda lee HEAD, escribe cada evento como objeto inmutable y mueve HEAD con escritura condicional](img/audit-chain.svg)
 
 - **Cada evento es un objeto inmutable** con la imagen vieja y nueva del caso, el `event_id` del
   stream y el hash del registro anterior. El nombre del objeto es su propio hash (SHA-256 del
