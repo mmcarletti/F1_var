@@ -156,7 +156,7 @@ flowchart LR
     PARSE --> LAKE
     ATH --> CRUCE["cruce candidatos ↔ decisiones FIA<br/>· candidatos sin investigar<br/>· sanciones distintas para casos similares"]
     DDB --> CRUCE
-    DDB -- stream --> LAM["Lambda auditora<br/>(a crear)"]
+    DDB -- stream --> LAM["Lambda auditora<br/>(en código, sin aplicar)"]
     LAM --> AUD[("S3 auditoría<br/>Object Lock, encadenado por hash")]
     CRUCE --> BLOG["métricas normalizadas<br/>→ primer post del blog"]
 ```
@@ -165,10 +165,10 @@ flowchart LR
 
 1. **Ingesta de una temporada a S3**, particionada por año y sesión, con tablas en el catálogo
    de Glue.
-2. **Lambda auditora:** consume el stream de DynamoDB y escribe cada cambio en el bucket con
-   Object Lock, encadenado por hash. Sin ella, el stream guarda los cambios 24 h y después se
-   pierden: **la auditoría inmutable todavía no funciona**. Corre por eventos, escala a cero y
-   su rol lleva el boundary.
+2. **Lambda auditora** (`src/f1var/audit.py`, `infra/envs/dev/audit.tf`; en código, sin
+   aplicar): consume el stream de DynamoDB y escribe cada cambio en el bucket con Object Lock,
+   encadenado por hash. Hasta que se aplique, el stream guarda los cambios 24 h y después se
+   pierden. Ver la sección 5.
 3. **Extracción de las decisiones de la FIA** (los PDF de cada GP) a una tabla consultable.
 4. **El cruce**, con las métricas de `docs/transparency.md`: tasa de investigación dado un
    candidato, severidad dado un caso similar, con intervalos de confianza.
@@ -203,6 +203,36 @@ flowchart TB
 
 Bedrock y SageMaker producen **evidencia y borradores**. La decisión sigue siendo del flujo de la
 sección 1.
+
+## 5. Registro de auditoría encadenado
+
+```mermaid
+flowchart LR
+    T[("DynamoDB casos")] -- "stream<br/>(imagen vieja y nueva)" --> L["Lambda audit-writer"]
+    L -- "1. lee HEAD" --> H["chain/HEAD<br/>(hash + seq del último)"]
+    L -- "2. escribe cada evento<br/>(If-None-Match)" --> E[("chain/entries/HASH.json<br/>Object Lock")]
+    L -- "3. mueve HEAD<br/>(If-Match)" --> H
+    V["f1var audit-verify"] -- "recorre desde HEAD<br/>y recalcula hashes" --> E
+```
+
+- **Cada evento es un objeto inmutable** con la imagen vieja y nueva del caso, el `event_id` del
+  stream y el hash del registro anterior. El nombre del objeto es su propio hash (SHA-256 del
+  JSON canónico).
+- **`chain/HEAD` apunta al último registro.** Se mueve con escritura condicional de S3: si dos
+  invocaciones escriben a la vez (dos shards del stream), una pierde, relee HEAD y reintenta.
+  La cadena nunca se bifurca; lo que escribió el intento perdido queda como huérfano.
+- **`f1var audit-verify --bucket <audit_bucket>`** recorre la cadena hasta el primer registro y
+  avisa si falta un eslabón, si un registro fue alterado o si se corta la secuencia. Informa
+  aparte los huérfanos y los duplicados.
+- **Garantía de al menos una vez:** un lote fallido se reintenta hasta que vence en el stream
+  (24 h). Es preferible frenar a saltearse eventos. Si la Lambda falla después de mover HEAD,
+  un evento puede quedar dos veces; el verificador lo marca por `event_id`.
+- **Permisos mínimos:** el rol solo lee el stream de la tabla, escribe y lee bajo `chain/` y
+  escribe sus logs. No tiene `DeleteObject` ni `BypassGovernanceRetention`, y lleva el
+  boundary.
+- **Límite conocido:** en dev el bucket usa Object Lock en modo GOVERNANCE, y el rol de apply
+  (PowerUser) tiene `s3:BypassGovernanceRetention`, así que podría borrar registros. En prod hay
+  que usar modo COMPLIANCE, que no lo libera nadie, ni el dueño de la cuenta.
 
 ## Costos
 

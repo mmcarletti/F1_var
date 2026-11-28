@@ -13,3 +13,7 @@ output "cases_table" {
 output "athena_workgroup" {
   value = aws_athena_workgroup.f1.name
 }
+
+output "audit_function" {
+  value = aws_lambda_function.audit.function_name
+}

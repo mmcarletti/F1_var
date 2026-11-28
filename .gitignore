@@ -13,6 +13,7 @@ candidates*.csv
 
 # Terraform
 .terraform/
+.build/
 *.tfstate
 *.tfstate.*
 *.tfplan

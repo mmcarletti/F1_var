@@ -74,6 +74,17 @@ def cmd_circuit(args: argparse.Namespace) -> None:
     print(f"{len(info['marshalSectors'])} sectores de comisarios -> {path}")
 
 
+def cmd_audit_verify(args: argparse.Namespace) -> None:
+    import boto3
+
+    from f1var.audit import verify
+
+    report = verify(boto3.client("s3"), args.bucket)
+    print(json.dumps(report, indent=2))
+    if not report["ok"]:
+        raise SystemExit(1)
+
+
 def main(argv: list[str] | None = None) -> None:
     from f1var.openf1 import OpenF1Unavailable
 
@@ -98,6 +109,10 @@ def main(argv: list[str] | None = None) -> None:
     p_cir.add_argument("--name", help="sessions.circuit_short_name (nombre del archivo)")
     p_cir.add_argument("--config-dir", default=str(track.CONFIG_DIR))
     p_cir.set_defaults(func=cmd_circuit)
+
+    p_aud = sub.add_parser("audit-verify", help="Verifica la cadena del registro de auditoría")
+    p_aud.add_argument("--bucket", required=True, help="bucket de auditoría (output audit_bucket)")
+    p_aud.set_defaults(func=cmd_audit_verify)
 
     args = parser.parse_args(argv)
     try:
