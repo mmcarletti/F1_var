@@ -1,0 +1,88 @@
+<svg viewBox="0 0 1100 440" width="1100" height="440" role="img" aria-label="Fase 1: las decisiones de la FIA y la temporada de OpenF1 entran al data lake; los candidatos van a DynamoDB y a la auditoría, y Athena cruza candidatos con decisiones." xmlns="http://www.w3.org/2000/svg"><title>Fase 1: las decisiones de la FIA y la temporada de OpenF1 entran al data lake; los candidatos van a DynamoDB y a la auditoría, y Athena cruza candidatos con decisiones.</title><style>
+svg{color:#16202b;--ink-soft:#4a5868;--surface:#ffffff;--ground:#f3f5f7;--region:#2a6db0;
+--signal:#0f7a55;--flag:#f2c200;--flag-ink:#6b5200;--warn:#b4540b;--future:#5b5fa8;
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){svg{color:#e6ebf0;--ink-soft:#a3afbc;--surface:#0d1117;
+--ground:#161b22;--region:#6aa8e8;--signal:#4cc79a;--flag-ink:#f2c200;--warn:#f0a05a;
+--future:#a3a7f0}}
+.bg{fill:var(--surface)}
+text{fill:currentColor;font-size:12px}
+.name{font-weight:600}
+.sub{fill:var(--ink-soft);font-size:11px}
+.glyph{fill:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}
+.elabel{font-size:11px;fill:var(--ink-soft)}
+.halo{paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.edge{fill:none;stroke:currentColor;stroke-width:1.4}
+.edge.opt{stroke-dasharray:5 4}
+.grp{fill:none;stroke:currentColor;stroke-opacity:.4}
+.glabel{font-size:11px;font-weight:600;fill:var(--ink-soft);letter-spacing:.02em}
+.cloud{fill:none;stroke:currentColor;stroke-width:1.6}
+.cloud-label{font-size:13px;font-weight:700}
+.region{fill:none;stroke:var(--region);stroke-width:1.4;stroke-dasharray:6 4}
+.region-label{font-size:12px;font-weight:600;fill:var(--region)}
+.pending{fill:none;stroke:var(--warn);stroke-width:2;stroke-dasharray:4 3}
+.st-ok{fill:var(--signal)}.st-pr{fill:var(--flag-ink)}.st-code{fill:var(--warn)}
+.st-fut{fill:var(--future)}
+.lane{fill:var(--ground);stroke:currentColor;stroke-opacity:.4}
+.lane.human{stroke:var(--flag);stroke-width:3;stroke-opacity:1}
+.lifeline{stroke:currentColor;stroke-opacity:.3;stroke-dasharray:3 4}
+.note{fill:var(--ground);stroke:var(--flag);stroke-width:1.5}
+</style><rect class="bg" width="1100" height="440" rx="8"/><defs><marker id="arr-phase1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker><marker id="arr-phase1s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="currentColor"/></marker></defs><rect x="48" y="70" width="44" height="44" rx="7" fill="#5A6B7D"/>
+<text x="70" y="96" text-anchor="middle" class="glyph" font-size="12">PDF</text>
+<text x="70" y="132" text-anchor="middle" class="name">Decisiones FIA</text>
+<text x="70" y="147" text-anchor="middle" class="sub">documentos por GP</text>
+<rect x="48" y="190" width="44" height="44" rx="7" fill="#5A6B7D"/>
+<text x="70" y="216" text-anchor="middle" class="glyph" font-size="12">API</text>
+<text x="70" y="252" text-anchor="middle" class="name">OpenF1 API</text>
+<text x="70" y="267" text-anchor="middle" class="sub">temporada completa</text>
+<rect x="140" y="40" width="200" height="380" rx="4" class="grp"/><text x="152" y="59" class="glabel">Máquina local o tarea batch</text>
+<rect x="218" y="70" width="44" height="44" rx="7" fill="#5A6B7D"/>
+<text x="240" y="97" text-anchor="middle" class="glyph" font-size="13">&gt;_</text>
+<text x="240" y="132" text-anchor="middle" class="name">extracción</text>
+<text x="240" y="147" text-anchor="middle" class="sub st-fut">por hacer</text>
+<rect x="218" y="190" width="44" height="44" rx="7" fill="#5A6B7D"/>
+<text x="240" y="217" text-anchor="middle" class="glyph" font-size="13">&gt;_</text>
+<text x="240" y="252" text-anchor="middle" class="name">f1var ingest</text>
+<text x="240" y="267" text-anchor="middle" class="sub st-pr">en PR #1</text>
+<rect x="218" y="320" width="44" height="44" rx="7" fill="#5A6B7D"/>
+<text x="240" y="347" text-anchor="middle" class="glyph" font-size="13">&gt;_</text>
+<text x="240" y="382" text-anchor="middle" class="name">f1var detect</text>
+<text x="240" y="397" text-anchor="middle" class="sub st-pr">en PR #1</text>
+<rect x="380" y="20" width="580" height="410" rx="4" class="cloud"/><text x="392" y="42" class="cloud-label">AWS Cloud</text>
+<rect x="400" y="52" width="540" height="366" rx="4" class="region"/><text x="412" y="71" class="region-label">Region us-east-1</text>
+<rect x="458" y="190" width="44" height="44" rx="7" fill="#7AA116"/>
+<text x="480" y="217" text-anchor="middle" class="glyph" font-size="13">S3</text>
+<text x="480" y="252" text-anchor="middle" class="name">S3 data lake</text>
+<text x="480" y="267" text-anchor="middle" class="sub st-pr">en PR #1</text>
+<rect x="618" y="190" width="44" height="44" rx="7" fill="#8C4FFF"/>
+<text x="640" y="216" text-anchor="middle" class="glyph" font-size="12">SQL</text>
+<text x="640" y="252" text-anchor="middle" class="name">Athena</text>
+<text x="640" y="267" text-anchor="middle" class="sub st-pr">en PR #1</text>
+<rect x="618" y="320" width="44" height="44" rx="7" fill="#C925D1"/>
+<text x="640" y="346" text-anchor="middle" class="glyph" font-size="12">DDB</text>
+<text x="640" y="382" text-anchor="middle" class="name">DynamoDB casos</text>
+<text x="640" y="397" text-anchor="middle" class="sub st-pr">en PR #1</text>
+<rect x="768" y="320" width="44" height="44" rx="7" fill="#ED7100"/>
+<rect x="763" y="315" width="54" height="54" rx="10" class="pending"/>
+<text x="790" y="349" text-anchor="middle" class="glyph" font-size="20">λ</text>
+<text x="790" y="382" text-anchor="middle" class="name">Lambda auditora</text>
+<text x="790" y="397" text-anchor="middle" class="sub st-code">solo código</text>
+<rect x="868" y="320" width="44" height="44" rx="7" fill="#7AA116"/>
+<text x="890" y="347" text-anchor="middle" class="glyph" font-size="13">S3</text>
+<text x="890" y="382" text-anchor="middle" class="name">S3 auditoría</text>
+<text x="890" y="397" text-anchor="middle" class="sub st-pr">en PR #1</text>
+<rect x="1008" y="190" width="44" height="44" rx="7" fill="#5A6B7D"/>
+<text x="1030" y="218" text-anchor="middle" class="glyph" font-size="16">%</text>
+<text x="1030" y="252" text-anchor="middle" class="name">métricas</text>
+<text x="1030" y="267" text-anchor="middle" class="sub">primer post</text>
+<polyline points="92,92 213,92" class="edge" marker-end="url(#arr-phase1)"/><text x="152" y="84" text-anchor="middle" class="elabel halo">PDF por GP</text>
+<polyline points="262,92 480,92 480,185" class="edge" marker-end="url(#arr-phase1)"/><text x="372" y="84" text-anchor="middle" class="elabel halo">decisiones FIA</text>
+<polyline points="92,212 213,212" class="edge" marker-end="url(#arr-phase1)"/><text x="152" y="204" text-anchor="middle" class="elabel halo">temporada</text>
+<polyline points="262,212 453,212" class="edge" marker-end="url(#arr-phase1)"/><text x="357" y="204" text-anchor="middle" class="elabel halo">Parquet por año y sesión</text>
+<polyline points="458,226 267,334" class="edge" marker-end="url(#arr-phase1)"/><text x="352" y="292" text-anchor="middle" class="elabel halo">lee Parquet</text>
+<polyline points="262,342 613,342" class="edge" marker-end="url(#arr-phase1)"/><text x="440" y="334" text-anchor="middle" class="elabel halo">candidatos</text>
+<polyline points="618,328 504,238" class="edge" marker-end="url(#arr-phase1)"/><text x="590" y="272" text-anchor="start" class="elabel halo">export a S3</text>
+<polyline points="618,212 507,212" class="edge" marker-end="url(#arr-phase1)"/><text x="562" y="204" text-anchor="middle" class="elabel halo">lee</text>
+<polyline points="662,212 1003,212" class="edge" marker-end="url(#arr-phase1)"/><text x="830" y="204" text-anchor="middle" class="elabel halo">cruce candidatos ↔ FIA</text>
+<polyline points="662,342 763,342" class="edge" marker-end="url(#arr-phase1)"/><text x="712" y="334" text-anchor="middle" class="elabel halo">stream</text>
+<polyline points="817,342 863,342" class="edge" marker-end="url(#arr-phase1)"/><text x="840" y="312" text-anchor="middle" class="elabel halo">registra</text></svg>

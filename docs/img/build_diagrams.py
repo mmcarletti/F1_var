@@ -265,7 +265,57 @@ def audit_chain(standalone=False):
     )
 
 
-# ---------- 4. Visión fases 2 a 4 ----------
+# ---------- 4. Fase 1: auditoría retroactiva ----------
+def phase_one(standalone=False):
+    b = [
+        tile(70, 70, GENERIC, "PDF", "Decisiones FIA", "documentos por GP", gsize=12),
+        tile(70, 190, GENERIC, "API", "OpenF1 API", "temporada completa", gsize=12),
+        group(140, 40, 200, 380, "Máquina local o tarea batch"),
+        tile(240, 70, GENERIC, ">_", "extracción", "por hacer", "sub st-fut"),
+        tile(240, 190, GENERIC, ">_", "f1var ingest", "en PR #1", "sub st-pr"),
+        tile(240, 320, GENERIC, ">_", "f1var detect", "en PR #1", "sub st-pr"),
+        group(380, 20, 580, 410, "AWS Cloud", cls="cloud", label_cls="cloud-label", ly=42),
+        group(400, 52, 540, 366, "Region us-east-1", cls="region", label_cls="region-label", ly=71),
+        tile(480, 190, STORAGE, "S3", "S3 data lake", "en PR #1", "sub st-pr"),
+        tile(640, 190, ANALYTICS, "SQL", "Athena", "en PR #1", "sub st-pr", gsize=12),
+        tile(640, 320, DATABASE, "DDB", "DynamoDB casos", "en PR #1", "sub st-pr", gsize=12),
+        tile(
+            790,
+            320,
+            COMPUTE,
+            "λ",
+            "Lambda auditora",
+            "solo código",
+            "sub st-code",
+            pending=True,
+            gsize=20,
+        ),
+        tile(890, 320, STORAGE, "S3", "S3 auditoría", "en PR #1", "sub st-pr"),
+        tile(1030, 190, GENERIC, "%", "métricas", "primer post", gsize=16),
+        edge([(92, 92), (213, 92)], "PDF por GP", 152, 84),
+        edge([(262, 92), (480, 92), (480, 185)], "decisiones FIA", 372, 84),
+        edge([(92, 212), (213, 212)], "temporada", 152, 204),
+        edge([(262, 212), (453, 212)], "Parquet por año y sesión", 357, 204),
+        edge([(458, 226), (267, 334)], "lee Parquet", 352, 292),
+        edge([(262, 342), (613, 342)], "candidatos", 440, 334),
+        edge([(618, 328), (504, 238)], "export a S3", 590, 272, anchor="start"),
+        edge([(618, 212), (507, 212)], "lee", 562, 204),
+        edge([(662, 212), (1003, 212)], "cruce candidatos ↔ FIA", 830, 204),
+        edge([(662, 342), (763, 342)], "stream", 712, 334),
+        edge([(817, 342), (863, 342)], "registra", 840, 312),
+    ]
+    return svg(
+        "phase1",
+        1100,
+        440,
+        "Fase 1: las decisiones de la FIA y la temporada de OpenF1 entran al data lake; los "
+        "candidatos van a DynamoDB y a la auditoría, y Athena cruza candidatos con decisiones.",
+        "\n".join(b),
+        standalone,
+    )
+
+
+# ---------- 5. Visión fases 2 a 4 ----------
 def future(standalone=False):
     b = [
         tile(70, 150, GENERIC, "API", "OpenF1 en vivo", "o replay + video", gsize=12),
@@ -319,6 +369,7 @@ DIAGRAMS = {
     "who-decides": who_decides,
     "current-state": current_state,
     "audit-chain": audit_chain,
+    "phase-1": phase_one,
     "future": future,
 }
 

@@ -77,21 +77,7 @@ IAM:
 La fase 1 responde, con datos históricos: ¿qué candidatos claros nunca se investigaron? ¿Casos
 parecidos recibieron sanciones distintas?
 
-```mermaid
-flowchart LR
-    OF["OpenF1<br/>temporada completa"] --> ING["f1var ingest<br/>(local o tarea batch)"]
-    ING --> LAKE[("S3 lake<br/>Parquet particionado<br/>por año / sesión")]
-    LAKE --> ATH["Athena<br/>consultas entre carreras"]
-    LAKE --> DET["f1var detect"]
-    DET --> DDB[("DynamoDB casos")]
-    FIA["Documentos de decisiones<br/>de la FIA (PDF)"] --> PARSE["extracción de<br/>decisiones"]
-    PARSE --> LAKE
-    ATH --> CRUCE["cruce candidatos ↔ decisiones FIA<br/>· candidatos sin investigar<br/>· sanciones distintas para casos similares"]
-    DDB --> CRUCE
-    DDB -- stream --> LAM["Lambda auditora<br/>(en código, sin aplicar)"]
-    LAM --> AUD[("S3 auditoría<br/>Object Lock, encadenado por hash")]
-    CRUCE --> BLOG["métricas normalizadas<br/>→ primer post del blog"]
-```
+![Fase 1: las decisiones de la FIA y la temporada de OpenF1 entran al data lake; los candidatos van a DynamoDB y a la auditoría, y Athena cruza candidatos con decisiones](img/phase-1.svg)
 
 **Piezas pendientes:**
 

@@ -29,5 +29,4 @@ En los documentos técnicos, cada componente indica en qué estado está:
 
 Los diagramas de arquitectura están en `docs/img/*.svg`, en estilo AWS y con paleta clara y
 oscura. Se generan con `python docs/img/build_diagrams.py`: para cambiar uno, se edita el script
-y se vuelve a correr, en vez de tocar el SVG a mano. El flujo de la fase 1 sigue en Mermaid dentro
-de `architecture.md`.
+y se vuelve a correr, en vez de tocar el SVG a mano.
