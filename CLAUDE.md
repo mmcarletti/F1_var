@@ -44,9 +44,9 @@ o el apply falla con AccessDenied. Si un workload necesita un servicio nuevo, se
 - `f1var ingest --session-key N` baja una sesión de OpenF1 a `data/raw/N/*.parquet`.
   `f1var detect --session-dir data/raw/N` genera los candidatos.
 - OpenF1 gratis: el cliente limita a 3 req/s y 30 req/min (`openf1.RateLimiter`); OpenF1 no
-  informa sus límites en headers, así que es conservador. Una carrera baja en unos 3 minutos. **Durante una sesión en
-  vivo, OpenF1 cierra toda la API (también las sesiones pasadas) a quien no tenga key** y
-  responde 401. Si falla un fin de semana de carrera, esperar a que termine la sesión.
+  informa sus límites en headers, así que es conservador. Una carrera baja en unos 3 minutos.
+  **Durante una sesión en vivo, OpenF1 cierra toda la API (también las sesiones pasadas) a quien
+  no tenga key** y responde 401. Si falla un fin de semana de carrera, esperar a que termine la sesión.
 - Todas las fechas son UTC (`pd.to_datetime(..., utc=True)`).
 - Sectores de comisarios: `f1var circuit --circuit-key K --year Y --name <circuit_short_name>`
   genera `config/circuits/<nombre>.yaml` desde la API de MultiViewer. Sin ese archivo, los
