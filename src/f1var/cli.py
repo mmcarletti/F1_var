@@ -43,7 +43,9 @@ def run_detectors(session_dir: Path) -> pd.DataFrame:
     )
     found = [
         yellow_flags.detect(tel, windows, ranges, approx_zones=approx),
-        overtakes.detect(_read(session_dir, "position"), windows, _read(session_dir, "pit")),
+        overtakes.detect(
+            _read(session_dir, "position"), windows, _read(session_dir, "pit"), tel, ranges
+        ),
     ]
     found = [f for f in found if not f.empty]
     if not found:
@@ -77,6 +79,11 @@ def cmd_circuit(args: argparse.Namespace) -> None:
     from f1var.circuits import fetch_circuit, write_circuit_yaml
 
     info = fetch_circuit(args.circuit_key, args.year)
+    if int(info.get("year", args.year)) != args.year:
+        print(
+            f"Aviso: MultiViewer no tiene {args.year} para este circuito y devolvió "
+            f"{info['year']}. Revisar que los sectores no hayan cambiado."
+        )
     path = write_circuit_yaml(info, args.name or info["circuitName"], Path(args.config_dir))
     print(f"{len(info['marshalSectors'])} sectores de comisarios -> {path}")
 

@@ -148,3 +148,97 @@ def test_blind_mode_hides_driver_numbers():
     assert set(blinded["car"]) <= set(mapping.values())
     assert blinded.iloc[0]["evidence"]["passed_driver"].startswith("Auto ")
     assert blind_candidates(df, salt="gp-2024-x")[1] == mapping  # determinístico
+
+
+def test_windows_after_chequered_flag_are_dropped():
+    rc = pd.DataFrame(
+        [
+            {"date": _ts(0), "category": "Flag", "flag": "YELLOW", "scope": "Sector", "sector": 3},
+            {
+                "date": _ts(30),
+                "category": "Flag",
+                "flag": "CHEQUERED",
+                "scope": "Track",
+                "sector": None,
+            },
+            # vuelta de enfriamiento: no es carrera
+            {
+                "date": _ts(60),
+                "category": "Flag",
+                "flag": "DOUBLE YELLOW",
+                "scope": "Sector",
+                "sector": 4,
+            },
+        ]
+    )
+    w = flags.yellow_windows(rc, session_end=_ts(600))
+    assert list(w["sector"]) == [3]
+    assert w.iloc[0]["end"] == _ts(30)
+
+
+def test_overtake_ignores_passing_a_crashed_car():
+    windows = pd.DataFrame([{"sector": 3, "level": "YELLOW", "start": _ts(0), "end": _ts(300)}])
+    rows = [
+        {"date": _ts(0), "driver_number": 55, "position": 4},
+        {"date": _ts(0), "driver_number": 63, "position": 5},
+        {"date": _ts(0), "driver_number": 1, "position": 6},
+        {"date": _ts(0), "driver_number": 14, "position": 7},
+        # 55 se accidenta: todos lo pasan y cae al fondo en segundos
+        {"date": _ts(10), "driver_number": 63, "position": 4},
+        {"date": _ts(10), "driver_number": 55, "position": 5},
+        {"date": _ts(12), "driver_number": 1, "position": 5},
+        {"date": _ts(12), "driver_number": 55, "position": 6},
+        {"date": _ts(14), "driver_number": 14, "position": 6},
+        {"date": _ts(14), "driver_number": 55, "position": 7},
+    ]
+    assert overtakes.detect(pd.DataFrame(rows), windows).empty
+
+
+def _tel_two_cars(gainer_offset_before, gainer_offset_after):
+    """Dos autos sobre la vuelta 3: el 7 a velocidad constante y el 8 que cambia de offset."""
+    rows = []
+    for i in range(0, 41):
+        t = _ts(i)
+        rows.append({"driver_number": 7, "date": t, "lap_number": 3, "lap_frac": 0.30 + 0.01 * i})
+        off = gainer_offset_before if i < 20 else gainer_offset_after
+        rows.append(
+            {"driver_number": 8, "date": t, "lap_number": 3, "lap_frac": 0.30 + 0.01 * i + off}
+        )
+    return pd.DataFrame(rows)
+
+
+def _gain_of_8_over_7():
+    return pd.DataFrame(
+        [
+            {"date": _ts(0), "driver_number": 7, "position": 3},
+            {"date": _ts(0), "driver_number": 8, "position": 4},
+            {"date": _ts(25), "driver_number": 8, "position": 3},
+            {"date": _ts(25), "driver_number": 7, "position": 4},
+        ]
+    )
+
+
+WIN = pd.DataFrame([{"sector": 5, "level": "YELLOW", "start": _ts(0), "end": _ts(60)}])
+
+
+def test_overtake_confirmed_by_location_inside_yellow_sector():
+    ranges = {4: (0.0, 0.45), 5: (0.45, 0.6), 6: (0.6, 1.0)}
+    tel = _tel_two_cars(-0.005, +0.005)  # 8 pasa a 7 en el segundo 20, en lap_frac ~0.5
+    c = overtakes.detect(_gain_of_8_over_7(), WIN, tel=tel, ranges=ranges)
+    assert len(c) == 1
+    ev = c.iloc[0]["evidence"]
+    assert ev["location_confirmed"] is True and ev["pass_sector"] == 5
+    assert c.iloc[0]["severity"] == "media"
+
+
+def test_overtake_outside_yellow_sector_is_legal():
+    ranges = {4: (0.0, 0.45), 5: (0.45, 0.6), 6: (0.6, 1.0)}
+    win = pd.DataFrame([{"sector": 6, "level": "YELLOW", "start": _ts(0), "end": _ts(60)}])
+    tel = _tel_two_cars(-0.005, +0.005)  # el cruce es en el sector 5, la amarilla en el 6
+    assert overtakes.detect(_gain_of_8_over_7(), win, tel=tel, ranges=ranges).empty
+
+
+def test_position_feed_shuffle_without_real_pass_is_dropped():
+    ranges = {4: (0.0, 0.45), 5: (0.45, 0.6), 6: (0.6, 1.0)}
+    tel = _tel_two_cars(-0.005, -0.005)  # el 8 nunca queda adelante
+    assert overtakes.detect(_gain_of_8_over_7(), WIN, tel=tel, ranges=ranges).empty

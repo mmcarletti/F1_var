@@ -23,7 +23,11 @@ class YellowThresholds:
 
 
 def zone_passages(tel: pd.DataFrame, lo: float, hi: float) -> pd.DataFrame:
-    zone = tel[(tel["lap_frac"] >= lo) & (tel["lap_frac"] <= hi)]
+    frac = tel["lap_frac"]
+    if hi > 1:  # sector que cruza la línea de control
+        zone = tel[(frac >= lo) | (frac <= hi - 1)]
+    else:
+        zone = tel[(frac >= lo) & (frac <= hi)]
     return (
         zone.groupby(["driver_number", "lap_number"])
         .agg(

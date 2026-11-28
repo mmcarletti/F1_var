@@ -47,6 +47,19 @@ def yellow_windows(race_control: pd.DataFrame, session_end=None) -> pd.DataFrame
                 close(sector, r.date)
 
     end = session_end if session_end is not None else race_control["date"].max()
+    chequered = _chequered_at(rc)
+    if chequered is not None:
+        end = min(end, chequered)
     for sector in list(open_):
         close(sector, end)
-    return pd.DataFrame(rows, columns=WINDOW_COLUMNS)
+    windows = pd.DataFrame(rows, columns=WINDOW_COLUMNS)
+    if chequered is not None and not windows.empty:
+        # Lo que pasa después de la bandera a cuadros (vuelta de enfriamiento) no es carrera.
+        windows = windows[windows["start"] < chequered].copy()
+        windows["end"] = windows["end"].clip(upper=chequered)
+    return windows.reset_index(drop=True)
+
+
+def _chequered_at(flag_rows: pd.DataFrame):
+    hits = flag_rows.loc[flag_rows["flag"].map(_text) == "CHEQUERED", "date"]
+    return hits.min() if not hits.empty else None

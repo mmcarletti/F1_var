@@ -14,7 +14,8 @@ Detalles:
 
 - Todas las fechas se normalizan a UTC (`pd.to_datetime(..., utc=True)`).
 - El cliente (`openf1.RateLimiter`) limita a 3 pedidos por segundo y 30 por minuto y respeta
-  `Retry-After` ante un 429. Los límites están pendientes de confirmar con los headers reales.
+  `Retry-After` ante un 429. OpenF1 no informa sus límites en los headers, así que es un
+  límite conservador. Una carrera completa (46 pedidos) baja en unos 3 minutos.
 - **Durante una sesión en vivo, OpenF1 cierra toda la API, también los datos históricos,** a
   quien no tiene key, y responde 401. El cliente lo informa con `OpenF1Unavailable`.
 
@@ -29,7 +30,11 @@ los toma de la API de circuitos de MultiViewer, la misma que usa FastF1 en
   la polilínea del trazado. Se validó con Melbourne 2024 proyectando cada marcador sobre la
   polilínea.
 - Se guarda como fracción de vuelta (0 a 1) en `config/circuits/<circuito>.yaml`. Cada sector
-  va desde su marcador hasta el siguiente.
+  va desde su marcador hasta el siguiente. Si el primer marcador no está en la línea, el último
+  sector la cruza y su fin queda mayor a 1: en Bakú, el sector 1 es `[0.9915, 1.031]`, o sea
+  `[0.9915, 1] + [0, 0.031]`.
+- **MultiViewer no tiene todos los años.** Si no tiene el pedido, devuelve el último que tenga
+  sin avisar; `f1var circuit` lo advierte y el YAML guarda el año real (Bakú: 2022 para 2024).
 - Sin ese archivo, la vuelta se reparte en partes iguales y la evidencia queda marcada con
   `zone_is_approximate: true`.
 - Los `circuit_key` son los del livetiming de F1, los mismos que devuelve OpenF1.
@@ -46,7 +51,7 @@ candidato guarda los que se usaron.
 1. **Ventanas de bandera** desde `race_control`. `YELLOW` o `DOUBLE YELLOW` abren un sector (un
    paso de amarilla a doble amarilla cierra la ventana anterior y abre otra); `CLEAR` o `GREEN`
    del sector lo cierran; una bandera de pista (`CLEAR`, `GREEN`, `RED`, `CHEQUERED`) cierra
-   todos.
+   todos. Lo que pasa después de la bandera a cuadros (vuelta de enfriamiento) se descarta.
 2. **Posición en la vuelta.** Cada muestra de `location` se asigna a su vuelta y se calcula
    `lap_frac`: distancia recorrida en la vuelta sobre el total de esa vuelta. Se cruza con
    velocidad, acelerador y freno de `car_data` por cercanía temporal (tolerancia 500 ms).
@@ -56,16 +61,23 @@ candidato guarda los que se usaron.
    Severidad **alta** si además no levantó (acelerador mínimo ≥ 90) ni frenó; **media** si
    levantó o frenó.
 
-### Sobrepaso con amarilla (v0)
+### Sobrepaso con amarilla (v1)
 
 `src/f1var/detectors/overtakes.py`.
 
 1. Busca ganancias de posición en `position` mientras hay alguna amarilla activa.
-2. Identifica al auto superado (el que perdió esa posición en ±5 s) y descarta el caso si ese auto
-   entró a boxes dentro de los 60 s.
-3. Queda con severidad **baja**: los datos de posición no dicen dónde fue el sobrepaso, así que
-   falta confirmar con ubicación o video que ocurrió dentro del sector con bandera
-   (`location_confirmed: false`).
+2. Identifica al auto superado (el que perdió esa posición en ±5 s) y descarta el caso si:
+   - ese auto entró a boxes dentro de los 60 s, o
+   - ese auto se movió 3 posiciones o más en ±60 s: se accidentó o se detuvo y los demás lo
+     pasaron. En Bakú 2024 esto eliminó 14 falsos positivos del choque de Sainz y Pérez.
+3. **Confirma con la ubicación.** Compara el avance de los dos autos (vuelta + `lap_frac`) entre
+   30 s antes y 10 s después del cambio de posición:
+   - si el que ganó la posición nunca quedó adelante, es un reacomodo del feed de posiciones y se
+     descarta;
+   - si lo pasó, toma el punto del cruce: fuera de un sector con amarilla es un sobrepaso legal y
+     se descarta; dentro, queda con severidad **media**, `location_confirmed: true`,
+     `pass_sector` y `pass_lap_frac`.
+4. Sin telemetría, queda con severidad **baja** y `location_confirmed: false`.
 
 ### Qué guarda un candidato
 
@@ -115,6 +127,25 @@ no se comparte con quien revisa.
 
 - **Lluvia.** Las vueltas de referencia cambian demasiado; una carrera con agua necesita otro
   criterio de comparación.
-- **Vuelta 1.** Si OpenF1 no informa `date_start` de la primera vuelta, esas muestras quedan
-  afuera de la comparación. Falta confirmarlo con datos reales.
-- **Ingesta real.** Todavía no se probó contra la API real; los tests usan una sesión sintética.
+- **Vuelta 1.** OpenF1 a veces no informa `date_start` de la primera vuelta (en Bakú 2024, a 2
+  de 20 pilotos); esas muestras quedan afuera de la comparación.
+- **El umbral fijo es frágil.** En Bakú 2024, bajo la amarilla del sector 3, Bearman redujo
+  1,8 %, Hamilton 2,2 %, Colapinto 2,3 % y Gasly 2,4 %: solo Bearman queda como candidato con el
+  umbral de 2 %, aunque los cuatro hicieron casi lo mismo. Mejora pendiente: comparar cada
+  pasada con la de los otros autos bajo la misma bandera.
+- **"Levantó o frenó" no distingue una curva.** En un sector de frenada fuerte, frenar es lo
+  normal; habría que compararlo con las vueltas limpias del mismo piloto.
+- **VSC y safety car.** Las vueltas bajo VSC cuentan como pasadas limpias si no coinciden con
+  una amarilla de sector, y bajan la velocidad de referencia (el detector queda más permisivo).
+
+## Validación con datos reales: Bakú 2024
+
+Sesión 9598, en seco, 51 vueltas. De 20 ventanas de amarilla, 7 fueron antes de la largada y 8
+después de la bandera a cuadros; quedan 4 en carrera.
+
+- **v0: 17 candidatos.** 15 eran "sobrepasos" a Sainz y Pérez tras su choque en la vuelta 50
+  (los demás pasaron autos accidentados) y 2 eran reacomodos del feed de posiciones: la
+  ubicación muestra que Hülkenberg siguió adelante de Hamilton y Bearman.
+- **v1: 1 candidato.** Bearman, vuelta 50, sector 3, amarilla simple: 153,9 km/h contra 156,8 de
+  referencia (−1,85 %, umbral 2 %). Requiere revisión humana y, por lo de arriba, comparación
+  con los autos que pasaron al mismo tiempo.

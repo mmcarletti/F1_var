@@ -1,0 +1,29 @@
+# Baku (2022), circuit_key 144.
+# Generado con `f1var circuit` desde la API de circuitos de MultiViewer.
+# lap_frac 0 = línea de control. Cada sector va desde su marcador hasta el siguiente.
+# Si la FIA cambia los sectores de un año a otro, regenerar con el año correcto.
+circuit_key: 144
+year: 2022
+source: api.multiviewer.app
+marshal_sectors:
+  2: [0.031, 0.089]
+  3: [0.089, 0.1456]
+  4: [0.1456, 0.223]
+  5: [0.223, 0.2691]
+  6: [0.2691, 0.3213]
+  7: [0.3213, 0.3525]
+  8: [0.3525, 0.3979]
+  9: [0.3979, 0.4416]
+  10: [0.4416, 0.4634]
+  11: [0.4634, 0.4859]
+  12: [0.4859, 0.5273]
+  13: [0.5273, 0.5669]
+  14: [0.5669, 0.6038]
+  15: [0.6038, 0.6277]
+  16: [0.6277, 0.6791]
+  17: [0.6791, 0.6959]
+  18: [0.6959, 0.753]
+  19: [0.753, 0.8097]
+  20: [0.8097, 0.8995]
+  21: [0.8995, 0.9915]
+  1: [0.9915, 1.031]
