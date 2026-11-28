@@ -286,6 +286,14 @@ data "aws_iam_policy_document" "apply_iam" {
     actions   = ["sso:*", "sso-directory:*", "identitystore:*"]
     resources = ["*"]
   }
+  # El registro de auditoría usa Object Lock en modo GOVERNANCE en dev: con este permiso
+  # (incluido en PowerUserAccess) el apply podría borrar o acortar registros bloqueados.
+  statement {
+    sid       = "NoGovernanceBypass"
+    effect    = "Deny"
+    actions   = ["s3:BypassGovernanceRetention"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "apply_iam" {

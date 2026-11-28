@@ -230,9 +230,10 @@ flowchart LR
 - **Permisos mínimos:** el rol solo lee el stream de la tabla, escribe y lee bajo `chain/` y
   escribe sus logs. No tiene `DeleteObject` ni `BypassGovernanceRetention`, y lleva el
   boundary.
-- **Límite conocido:** en dev el bucket usa Object Lock en modo GOVERNANCE, y el rol de apply
-  (PowerUser) tiene `s3:BypassGovernanceRetention`, así que podría borrar registros. En prod hay
-  que usar modo COMPLIANCE, que no lo libera nadie, ni el dueño de la cuenta.
+- **Límite conocido:** en dev el bucket usa Object Lock en modo GOVERNANCE. El rol de apply
+  tiene un deny explícito de `s3:BypassGovernanceRetention`, pero un admin de la cuenta todavía
+  puede saltear la retención. En prod hay que usar modo COMPLIANCE, que no lo libera nadie, ni
+  el dueño de la cuenta.
 
 ## Costos
 
