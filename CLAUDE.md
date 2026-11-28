@@ -30,6 +30,15 @@ terraform -chdir=infra/envs/dev init -backend=false && terraform -chdir=infra/en
 
 CI usa Python 3.12 y Terraform 1.10.5. Los tests usan una sesión sintética, sin red.
 
+## IAM
+
+El rol de apply de GitHub solo puede crear roles `f1var-*` que lleven el permissions boundary
+`f1var-workload-boundary` (output `workload_boundary_arn` del bootstrap). Todo `aws_iam_role` en
+`infra/envs/*` tiene que declarar
+`permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/f1var-workload-boundary"`
+o el apply falla con AccessDenied. Si un workload necesita un servicio nuevo, se agrega a
+`workload_services` en `infra/bootstrap/main.tf` y se aplica el bootstrap a mano (regla 3).
+
 ## Datos
 
 - `f1var ingest --session-key N` baja una sesión de OpenF1 a `data/raw/N/*.parquet`.

@@ -12,3 +12,8 @@ output "apply_role_arn" {
   description = "Cargar en GitHub como variable AWS_APPLY_ROLE_ARN (environment dev)"
   value       = aws_iam_role.apply.arn
 }
+
+output "workload_boundary_arn" {
+  description = "Permissions boundary obligatorio para todo rol f1var-* que cree Terraform"
+  value       = aws_iam_policy.workload_boundary.arn
+}

@@ -145,19 +145,130 @@ resource "aws_iam_role" "apply" {
   max_session_duration = 3600
 }
 
-# Proyecto personal: PowerUser + IAM acotado a recursos con prefijo f1var-.
+# PowerUser (todo menos IAM) + IAM acotado a recursos con prefijo f1var-.
 resource "aws_iam_role_policy_attachment" "apply_poweruser" {
   role       = aws_iam_role.apply.name
   policy_arn = "arn:aws:iam::aws:policy/PowerUserAccess"
 }
 
-data "aws_iam_policy_document" "apply_iam" {
+# ---------- Permissions boundary ----------
+# Sin boundary, el rol de apply podía crear un rol f1var-x con AdministratorAccess y asumirlo
+# (escalada a admin). Ahora todo rol que cree tiene que llevar este boundary, que fija el techo
+# de permisos de las cargas de trabajo: servicios de datos/cómputo sí, IAM/Organizations no.
+locals {
+  account_id     = data.aws_caller_identity.current.account_id
+  boundary_name  = "f1var-workload-boundary"
+  boundary_arn   = "arn:aws:iam::${local.account_id}:policy/${local.boundary_name}"
+  f1var_roles    = "arn:aws:iam::${local.account_id}:role/f1var-*"
+  f1var_policies = "arn:aws:iam::${local.account_id}:policy/f1var-*"
+  github_roles   = "arn:aws:iam::${local.account_id}:role/f1var-github-*"
+  workload_services = [
+    "athena", "cloudwatch", "dynamodb", "ecr", "events", "glue", "kms", "lambda", "logs",
+    "s3", "sagemaker", "scheduler", "sns", "sqs", "states", "xray",
+  ]
+}
+
+data "aws_iam_policy_document" "workload_boundary" {
   statement {
-    actions = ["iam:*"]
-    resources = [
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/f1var-*",
-      "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/f1var-*",
+    sid       = "WorkloadServices"
+    actions   = [for s in local.workload_services : "${s}:*"]
+    resources = ["*"]
+  }
+  # Los workloads solo pueden pasar roles f1var- (p. ej. Step Functions -> Lambda).
+  statement {
+    sid       = "PassOnlyF1varRoles"
+    actions   = ["iam:PassRole"]
+    resources = [local.f1var_roles]
+  }
+}
+
+resource "aws_iam_policy" "workload_boundary" {
+  name        = local.boundary_name
+  description = "Techo de permisos para todo rol que cree el rol de apply de F1_var"
+  policy      = data.aws_iam_policy_document.workload_boundary.json
+}
+
+data "aws_iam_policy_document" "apply_iam" {
+  # Crear roles o cambiarles permisos solo si el rol lleva el boundary.
+  statement {
+    sid = "RoleWritesRequireBoundary"
+    actions = [
+      "iam:CreateRole",
+      "iam:PutRolePermissionsBoundary",
+      "iam:AttachRolePolicy",
+      "iam:DetachRolePolicy",
+      "iam:PutRolePolicy",
+      "iam:DeleteRolePolicy",
     ]
+    resources = [local.f1var_roles]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [local.boundary_arn]
+    }
+  }
+  statement {
+    sid = "RoleManagement"
+    actions = [
+      "iam:DeleteRole",
+      "iam:UpdateRole",
+      "iam:UpdateRoleDescription",
+      "iam:UpdateAssumeRolePolicy",
+      "iam:TagRole",
+      "iam:UntagRole",
+      "iam:PassRole",
+      "iam:GetRole",
+      "iam:GetRolePolicy",
+      "iam:ListRolePolicies",
+      "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole",
+      "iam:ListRoleTags",
+    ]
+    resources = [local.f1var_roles]
+  }
+  statement {
+    sid = "ManagedPolicies"
+    actions = [
+      "iam:CreatePolicy",
+      "iam:CreatePolicyVersion",
+      "iam:DeletePolicy",
+      "iam:DeletePolicyVersion",
+      "iam:SetDefaultPolicyVersion",
+      "iam:TagPolicy",
+      "iam:UntagPolicy",
+      "iam:GetPolicy",
+      "iam:GetPolicyVersion",
+      "iam:ListPolicyVersions",
+      "iam:ListPolicyTags",
+    ]
+    resources = [local.f1var_policies]
+  }
+  # El boundary, los roles de GitHub y el propio boundary de cada rol quedan fuera de su alcance:
+  # si no, podría reescribir el techo o darse permisos a sí mismo.
+  statement {
+    sid    = "ProtectBoundaryPolicy"
+    effect = "Deny"
+    actions = [
+      "iam:CreatePolicyVersion",
+      "iam:DeletePolicy",
+      "iam:DeletePolicyVersion",
+      "iam:SetDefaultPolicyVersion",
+      "iam:TagPolicy",
+      "iam:UntagPolicy",
+    ]
+    resources = [local.boundary_arn]
+  }
+  statement {
+    sid         = "ProtectGithubRoles"
+    effect      = "Deny"
+    not_actions = ["iam:Get*", "iam:List*"]
+    resources   = [local.github_roles]
+  }
+  statement {
+    sid       = "NoBoundaryRemoval"
+    effect    = "Deny"
+    actions   = ["iam:DeleteRolePermissionsBoundary"]
+    resources = ["*"]
   }
 }
 
