@@ -270,6 +270,14 @@ data "aws_iam_policy_document" "apply_iam" {
     actions   = ["iam:DeleteRolePermissionsBoundary"]
     resources = ["*"]
   }
+  # PowerUserAccess no excluye IAM Identity Center: sin esto, el apply podría crear un
+  # permission set de admin (o usuarios en el identity store) y escalar por ahí.
+  statement {
+    sid       = "NoIdentityCenter"
+    effect    = "Deny"
+    actions   = ["sso:*", "sso-directory:*", "identitystore:*"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "apply_iam" {
