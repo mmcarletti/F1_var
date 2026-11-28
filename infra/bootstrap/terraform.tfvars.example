@@ -1,3 +1,4 @@
 region             = "us-east-1"
 budget_email       = "tu-mail@ejemplo.com"
 monthly_budget_usd = "50"
+allowed_account_ids = ["<TU_ACCOUNT_ID>"]

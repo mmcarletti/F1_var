@@ -13,6 +13,8 @@ permissions:
 env:
   TF_DIR: infra/envs/dev
   AWS_REGION: us-east-1
+  # Terraform falla si las credenciales no son de esta cuenta.
+  TF_VAR_allowed_account_ids: '["${{ vars.AWS_ACCOUNT_ID }}"]'
 
 jobs:
   validate:

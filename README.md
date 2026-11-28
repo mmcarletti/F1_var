@@ -67,7 +67,8 @@ Sin claves de larga duración: GitHub Actions se autentica por **OIDC**.
    terraform init && terraform apply
    ```
 2. En GitHub → *Settings → Secrets and variables → Actions → Variables*, cargar los outputs:
-   `TF_STATE_BUCKET`, `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`.
+   `TF_STATE_BUCKET`, `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN` y `AWS_ACCOUNT_ID`
+   (este último hace que Terraform se niegue a aplicar en cualquier otra cuenta).
 3. En *Settings → Environments*, crear `dev` con **revisores obligatorios**.
 4. Desde ahí: cada PR que toque `infra/` corre `plan`; el merge a `main` corre `apply`
    (previa aprobación en el environment).

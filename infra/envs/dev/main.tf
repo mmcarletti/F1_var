@@ -19,6 +19,8 @@ terraform {
 
 provider "aws" {
   region = var.region
+  # Si no se define ninguna cuenta, no se restringe.
+  allowed_account_ids = length(compact(var.allowed_account_ids)) > 0 ? compact(var.allowed_account_ids) : null
   default_tags {
     tags = {
       Project     = "f1-var"

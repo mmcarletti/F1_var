@@ -8,3 +8,9 @@ variable "audit_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "allowed_account_ids" {
+  description = "Cuentas de AWS donde se permite aplicar (protege contra aplicar en otra cuenta)"
+  type        = list(string)
+  default     = []
+}

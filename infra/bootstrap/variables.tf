@@ -28,3 +28,9 @@ variable "budget_email" {
   description = "Mail que recibe las alertas de presupuesto"
   type        = string
 }
+
+variable "allowed_account_ids" {
+  description = "Cuentas de AWS donde se permite aplicar (protege contra aplicar en otra cuenta)"
+  type        = list(string)
+  default     = []
+}
