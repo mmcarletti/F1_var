@@ -35,7 +35,10 @@ def marshal_sector_ranges(info: dict) -> dict[int, list[float]]:
     total = float(np.hypot(np.diff(x), np.diff(y)).sum() + np.hypot(x[-1] - x[0], y[-1] - y[0]))
     sectors = sorted(info["marshalSectors"], key=lambda m: m["length"])
     starts = [min(m["length"] / total, 1.0) for m in sectors]
-    ends = starts[1:] + [1.0]
+    # El último sector termina donde empieza el primero, una vuelta después. Si el primer
+    # marcador no está en la línea (Bakú: el sector 1 arranca en 0,9915), el último sector
+    # cruza la línea y su fin queda > 1: [0.9915, 1.031] = [0.9915, 1] + [0, 0.031].
+    ends = starts[1:] + [starts[0] + 1.0]
     return {
         int(m["number"]): [round(s, 4), round(e, 4)]
         for m, s, e in zip(sectors, starts, ends, strict=True)
