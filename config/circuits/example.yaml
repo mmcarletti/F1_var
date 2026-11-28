@@ -1,0 +1,10 @@
+# Mapeo de sectores de comisarios (marshal sectors) a fracción de vuelta (0 = línea de meta).
+# Copiá este archivo como <circuit_short_name>.yaml (ej. "monza.yaml", "interlagos.yaml")
+# usando el nombre que devuelve OpenF1 en sessions.circuit_short_name, en minúsculas.
+# Sin este archivo, los detectores reparten la vuelta en partes iguales y marcan la
+# evidencia como "zone_is_approximate: true".
+marshal_sectors:
+  1: [0.00, 0.05]
+  2: [0.05, 0.11]
+  3: [0.11, 0.18]
+  # ...
