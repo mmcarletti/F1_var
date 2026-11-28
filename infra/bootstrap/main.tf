@@ -10,6 +10,14 @@ terraform {
       version = "~> 5.70"
     }
   }
+  # Primer apply con state local (el bucket todavía no existe). Después se migra al bucket que
+  # crea este mismo stack: terraform init -migrate-state -backend-config=backend.tfbackend
+  # (ver backend.tfbackend.example; el archivo real no se versiona porque lleva el account ID).
+  backend "s3" {
+    key          = "bootstrap/terraform.tfstate"
+    use_lockfile = true
+    encrypt      = true
+  }
 }
 
 provider "aws" {

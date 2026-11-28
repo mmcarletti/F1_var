@@ -15,6 +15,9 @@ candidates*.csv
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfplan
+*.tfbackend
+!*.tfbackend.example
 crash.log
 *.tfvars
 !*.tfvars.example
