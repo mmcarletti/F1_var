@@ -35,7 +35,7 @@ src/f1var/
 config/circuits/     mapeo de sectores de comisarios por circuito
 infra/bootstrap/     state remoto, OIDC GitHub → AWS, roles, presupuesto (se aplica una vez)
 infra/envs/dev/      data lake, Athena, tabla de casos, auditoría WORM
-docs/                arquitectura y principios de transparencia
+docs/                documentación en dos capas (ver docs/README.md)
 ```
 
 ## Uso local
@@ -85,4 +85,4 @@ para ver el consumo real aunque la factura dé cero.
 - Las imágenes de las transmisiones de F1 tienen derechos: para video usar material propio o
   de simuladores.
 
-Ver [docs/architecture.md](docs/architecture.md) y [docs/transparency.md](docs/transparency.md).
+Ver la [documentación](docs/README.md): una [visión general](docs/overview.md) para cualquiera y la parte técnica en [datos y detectores](docs/detectors.md) y [arquitectura](docs/architecture.md).

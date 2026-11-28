@@ -1,6 +1,6 @@
 # Arquitectura
 
-Este documento separa tres cosas que es fácil mezclar: **lo que existe hoy**, **lo que falta
+Parte técnica de la documentación (ver el [índice](README.md)). Este documento separa tres cosas que es fácil mezclar: **lo que existe hoy**, **lo que falta
 para cerrar la fase 1** (auditoría retroactiva) y **la visión a futuro**. Al final está la
 pregunta central del proyecto: quién decide si hay penalidad.
 
@@ -133,8 +133,9 @@ flowchart LR
 - **El rol de apply no puede escalar a admin.** Solo crea roles `f1var-*` que lleven el
   permissions boundary `f1var-workload-boundary` (servicios de datos y cómputo, sin IAM ni
   Organizations). Además tiene denies explícitos: no puede modificar el boundary ni los roles de
-  GitHub, quitar boundaries ni usar IAM Identity Center. Verificado con
-  `iam simulate-principal-policy`.
+  GitHub, quitar boundaries ni usar IAM Identity Center (aplicado; verificado con
+  `iam simulate-principal-policy`). Tampoco puede saltear la retención del registro de auditoría
+  (`s3:BypassGovernanceRetention`; solo código, sin aplicar).
 - **`allowed_account_ids`:** Terraform se niega a correr en cualquier cuenta que no sea la
   configurada (por variable, nunca en el código).
 - **El presupuesto mide el costo bruto**, sin créditos, para ver el consumo real aunque la
