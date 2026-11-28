@@ -31,20 +31,39 @@ def synthetic_session(slowing: dict[int, float], laps: int = 6, yellow_lap: int 
                 throttle = 100.0 if not in_zone or factor >= 1.0 else 40.0
                 angle = 2 * np.pi * frac
                 loc_rows.append(
-                    {"driver_number": drv, "date": _ts(t),
-                     "x": 1000 * np.cos(angle), "y": 1000 * np.sin(angle)}
+                    {
+                        "driver_number": drv,
+                        "date": _ts(t),
+                        "x": 1000 * np.cos(angle),
+                        "y": 1000 * np.sin(angle),
+                    }
                 )
                 car_rows.append(
-                    {"driver_number": drv, "date": _ts(t), "speed": speed,
-                     "throttle": throttle, "brake": 0}
+                    {
+                        "driver_number": drv,
+                        "date": _ts(t),
+                        "speed": speed,
+                        "throttle": throttle,
+                        "brake": 0,
+                    }
                 )
     yellow_start = (yellow_lap - 1) * LAP_S + 10
     rc = pd.DataFrame(
         [
-            {"date": _ts(yellow_start), "category": "Flag", "flag": "YELLOW",
-             "scope": "Sector", "sector": 2},
-            {"date": _ts(yellow_lap * LAP_S - 10), "category": "Flag", "flag": "CLEAR",
-             "scope": "Sector", "sector": 2},
+            {
+                "date": _ts(yellow_start),
+                "category": "Flag",
+                "flag": "YELLOW",
+                "scope": "Sector",
+                "sector": 2,
+            },
+            {
+                "date": _ts(yellow_lap * LAP_S - 10),
+                "category": "Flag",
+                "flag": "CLEAR",
+                "scope": "Sector",
+                "sector": 2,
+            },
         ]
     )
     return pd.DataFrame(car_rows), pd.DataFrame(loc_rows), pd.DataFrame(lap_rows), rc
@@ -54,11 +73,21 @@ def test_yellow_windows_upgrade_and_track_clear():
     rc = pd.DataFrame(
         [
             {"date": _ts(0), "category": "Flag", "flag": "YELLOW", "scope": "Sector", "sector": 4},
-            {"date": _ts(5), "category": "Flag", "flag": "DOUBLE YELLOW", "scope": "Sector",
-             "sector": 4},
+            {
+                "date": _ts(5),
+                "category": "Flag",
+                "flag": "DOUBLE YELLOW",
+                "scope": "Sector",
+                "sector": 4,
+            },
             {"date": _ts(8), "category": "Flag", "flag": "YELLOW", "scope": "Sector", "sector": 7},
-            {"date": _ts(20), "category": "Flag", "flag": "GREEN", "scope": "Track",
-             "sector": None},
+            {
+                "date": _ts(20),
+                "category": "Flag",
+                "flag": "GREEN",
+                "scope": "Track",
+                "sector": None,
+            },
         ]
     )
     w = flags.yellow_windows(rc)
@@ -87,9 +116,7 @@ def test_yellow_detector_flags_only_driver_who_did_not_slow():
 
 
 def test_overtake_under_yellow_ignores_pit_stops():
-    windows = pd.DataFrame(
-        [{"sector": 3, "level": "YELLOW", "start": _ts(100), "end": _ts(200)}]
-    )
+    windows = pd.DataFrame([{"sector": 3, "level": "YELLOW", "start": _ts(100), "end": _ts(200)}])
     position = pd.DataFrame(
         [
             {"date": _ts(0), "driver_number": 1, "position": 2},
@@ -111,8 +138,10 @@ def test_overtake_under_yellow_ignores_pit_stops():
 
 def test_blind_mode_hides_driver_numbers():
     df = pd.DataFrame(
-        [{"driver_number": 1, "evidence": {"passed_driver": 16}},
-         {"driver_number": 44, "evidence": {}}]
+        [
+            {"driver_number": 1, "evidence": {"passed_driver": 16}},
+            {"driver_number": 44, "evidence": {}},
+        ]
     )
     blinded, mapping = blind_candidates(df, salt="gp-2024-x")
     assert "driver_number" not in blinded

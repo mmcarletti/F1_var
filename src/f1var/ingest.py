@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import pandas as pd
@@ -19,8 +18,11 @@ def _write(df: pd.DataFrame, path: Path) -> None:
     df.to_parquet(path, index=False)
 
 
-def ingest_session(session_key: int, out_dir: Path, pause_s: float = 0.4) -> Path:
-    """Baja todos los endpoints necesarios para los detectores. Devuelve el directorio."""
+def ingest_session(session_key: int, out_dir: Path) -> Path:
+    """Baja todos los endpoints necesarios para los detectores. Devuelve el directorio.
+
+    El rate limit lo maneja `openf1.fetch` (ventana deslizante de 3/s y 30/min).
+    """
     dest = out_dir / str(session_key)
     http = requests.Session()
     frames: dict[str, pd.DataFrame] = {}
@@ -28,7 +30,6 @@ def ingest_session(session_key: int, out_dir: Path, pause_s: float = 0.4) -> Pat
     for ep in SESSION_ENDPOINTS:
         frames[ep] = fetch(ep, http, session_key=session_key)
         _write(frames[ep], dest / f"{ep}.parquet")
-        time.sleep(pause_s)
 
     if frames["drivers"].empty:
         raise ValueError(f"La sesión {session_key} no tiene pilotos en OpenF1")
@@ -39,7 +40,6 @@ def ingest_session(session_key: int, out_dir: Path, pause_s: float = 0.4) -> Pat
         parts = []
         for drv in drivers:
             parts.append(fetch(ep, http, session_key=session_key, driver_number=drv))
-            time.sleep(pause_s)
         _write(pd.concat(parts, ignore_index=True), dest / f"{ep}.parquet")
 
     return dest

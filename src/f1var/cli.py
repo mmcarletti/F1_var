@@ -66,7 +66,17 @@ def cmd_detect(args: argparse.Namespace) -> None:
     print(f"{len(cands)} candidatos -> {args.out}")
 
 
+def cmd_circuit(args: argparse.Namespace) -> None:
+    from f1var.circuits import fetch_circuit, write_circuit_yaml
+
+    info = fetch_circuit(args.circuit_key, args.year)
+    path = write_circuit_yaml(info, args.name or info["circuitName"], Path(args.config_dir))
+    print(f"{len(info['marshalSectors'])} sectores de comisarios -> {path}")
+
+
 def main(argv: list[str] | None = None) -> None:
+    from f1var.openf1 import OpenF1Unavailable
+
     parser = argparse.ArgumentParser(prog="f1var")
     sub = parser.add_subparsers(required=True)
 
@@ -82,8 +92,18 @@ def main(argv: list[str] | None = None) -> None:
     p_det.add_argument("--blind-salt", help="Activa la revisión ciega con este salt")
     p_det.set_defaults(func=cmd_detect)
 
+    p_cir = sub.add_parser("circuit", help="Genera el YAML de sectores de comisarios")
+    p_cir.add_argument("--circuit-key", type=int, required=True, help="sessions.circuit_key")
+    p_cir.add_argument("--year", type=int, required=True)
+    p_cir.add_argument("--name", help="sessions.circuit_short_name (nombre del archivo)")
+    p_cir.add_argument("--config-dir", default=str(track.CONFIG_DIR))
+    p_cir.set_defaults(func=cmd_circuit)
+
     args = parser.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except OpenF1Unavailable as exc:
+        raise SystemExit(f"error: {exc}") from exc
 
 
 if __name__ == "__main__":
