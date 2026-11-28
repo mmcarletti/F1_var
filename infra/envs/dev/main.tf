@@ -72,6 +72,61 @@ resource "aws_glue_catalog_database" "f1" {
   name = "f1var_dev"
 }
 
+# Candidatos que escribe `f1var detect --lake s3://<lake>`: un Parquet por sesión en
+# candidates/year=<año>/. Partition projection: Athena deduce las particiones del path, sin
+# crawler (que cobra por hora de DPU) ni MSCK REPAIR.
+resource "aws_glue_catalog_table" "candidates" {
+  name          = "candidates"
+  database_name = aws_glue_catalog_database.f1.name
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    classification              = "parquet"
+    "projection.enabled"        = "true"
+    "projection.year.type"      = "integer"
+    "projection.year.range"     = "2023,2035"
+    "storage.location.template" = "s3://${aws_s3_bucket.lake.bucket}/candidates/year=$${year}/"
+  }
+
+  partition_keys {
+    name = "year"
+    type = "int"
+  }
+
+  storage_descriptor {
+    location      = "s3://${aws_s3_bucket.lake.bucket}/candidates/"
+    input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+    }
+
+    dynamic "columns" {
+      for_each = [
+        ["case_id", "string"],
+        ["session_key", "bigint"],
+        ["circuit", "string"],
+        ["type", "string"],
+        ["severity", "string"],
+        ["driver_number", "bigint"],
+        ["lap_number", "bigint"],
+        ["date", "timestamp"],
+        ["sector", "bigint"],
+        ["level", "string"],
+        ["evidence", "string"], # JSON: json_extract_scalar(evidence, '$.reduction_pct')
+        ["rule_note", "string"],
+        ["detector_version", "string"],
+        ["generated_at", "timestamp"],
+      ]
+      content {
+        name = columns.value[0]
+        type = columns.value[1]
+      }
+    }
+  }
+}
+
 resource "aws_athena_workgroup" "f1" {
   name          = local.prefix
   force_destroy = true

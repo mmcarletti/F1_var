@@ -296,9 +296,8 @@ def phase_one(standalone=False):
         edge([(262, 92), (480, 92), (480, 185)], "decisiones FIA", 372, 84),
         edge([(92, 212), (213, 212)], "temporada", 152, 204),
         edge([(262, 212), (453, 212)], "Parquet por año y sesión", 357, 204),
-        edge([(458, 226), (267, 334)], "lee Parquet", 352, 292),
-        edge([(262, 342), (613, 342)], "candidatos", 440, 334),
-        edge([(618, 328), (504, 238)], "export a S3", 590, 272, anchor="start"),
+        edge([(458, 226), (267, 334)], "lee telemetría · escribe candidatos", 300, 262, both=True),
+        edge([(262, 342), (613, 342)], "casos a revisar (por hacer)", 440, 334, dashed=True),
         edge([(618, 212), (507, 212)], "lee", 562, 204),
         edge([(662, 212), (1003, 212)], "cruce candidatos ↔ FIA", 830, 204),
         edge([(662, 342), (763, 342)], "stream", 712, 334),
@@ -308,8 +307,8 @@ def phase_one(standalone=False):
         "phase1",
         1100,
         440,
-        "Fase 1: las decisiones de la FIA y la temporada de OpenF1 entran al data lake; los "
-        "candidatos van a DynamoDB y a la auditoría, y Athena cruza candidatos con decisiones.",
+        "Fase 1: decisiones de la FIA, temporada de OpenF1 y candidatos van al data lake; Athena "
+        "los cruza; los casos a revisar van a DynamoDB y de ahí a la auditoría.",
         "\n".join(b),
         standalone,
     )

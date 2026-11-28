@@ -87,6 +87,23 @@ evidence
 rule_note     Umbral configurable, no oficial: requiere revisión humana.
 ```
 
+## Candidatos en el lake
+
+`f1var detect --session-dir data/raw/N --lake <destino>` escribe además los candidatos como
+Parquet en `<destino>/candidates/year=<año>/<session_key>.parquet`. El destino puede ser una
+carpeta local o `s3://bucket/prefijo`. En Athena se consultan con la tabla `candidates` de Glue.
+
+- **Un archivo por sesión.** Volver a correr `detect` sobre la misma sesión lo reemplaza, así el
+  lake no acumula duplicados.
+- **Números de piloto reales**, aunque se use `--blind-salt`: el cruce con las decisiones de la
+  FIA y la auditoría necesitan la identidad. El modo ciego aplica solo al CSV para quien revisa.
+- **`case_id` determinístico:** hash de sesión, tipo, piloto, vuelta, sector y momento. El mismo
+  candidato tiene el mismo id en cada corrida. No va en el CSV ciego, porque con 20 pilotos el
+  hash se revierte probando todos.
+- **`evidence` como JSON en texto:** en Athena, `json_extract_scalar(evidence, '$.reduction_pct')`.
+- Guarda también `detector_version` y `generated_at`, para saber con qué versión y umbrales salió
+  cada candidato.
+
 ## Revisión ciega
 
 `f1var detect --blind-salt <salt>` reemplaza los números de piloto por "Auto A", "Auto B", etc.,

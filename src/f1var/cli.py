@@ -54,6 +54,13 @@ def run_detectors(session_dir: Path) -> pd.DataFrame:
 def cmd_detect(args: argparse.Namespace) -> None:
     session_dir = Path(args.session_dir)
     cands = run_detectors(session_dir)
+    if args.lake:
+        # Antes del modo ciego: el lake guarda los números reales.
+        from f1var.lake import session_info, to_lake_frame, write_candidates
+
+        session_key, year, circuit = session_info(_read(session_dir, "sessions"))
+        frame = to_lake_frame(cands, session_key, circuit)
+        print(f"{len(frame)} candidatos -> {write_candidates(frame, args.lake, year, session_key)}")
     if args.blind_salt and not cands.empty:
         cands, mapping = blind_candidates(cands, args.blind_salt)
         sealed = Path(args.out).with_suffix(".mapping.json")
@@ -101,6 +108,9 @@ def main(argv: list[str] | None = None) -> None:
     p_det.add_argument("--session-dir", required=True)
     p_det.add_argument("--out", default="candidates.csv")
     p_det.add_argument("--blind-salt", help="Activa la revisión ciega con este salt")
+    p_det.add_argument(
+        "--lake", help="carpeta local o s3://bucket/prefijo: escribe los candidatos en Parquet"
+    )
     p_det.set_defaults(func=cmd_detect)
 
     p_cir = sub.add_parser("circuit", help="Genera el YAML de sectores de comisarios")

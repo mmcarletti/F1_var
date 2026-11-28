@@ -77,12 +77,14 @@ IAM:
 La fase 1 responde, con datos históricos: ¿qué candidatos claros nunca se investigaron? ¿Casos
 parecidos recibieron sanciones distintas?
 
-![Fase 1: las decisiones de la FIA y la temporada de OpenF1 entran al data lake; los candidatos van a DynamoDB y a la auditoría, y Athena cruza candidatos con decisiones](img/phase-1.svg)
+![Fase 1: decisiones de la FIA, temporada de OpenF1 y candidatos van al data lake; Athena los cruza; los casos a revisar van a DynamoDB y de ahí a la auditoría](img/phase-1.svg)
 
 **Piezas pendientes:**
 
 1. **Ingesta de una temporada a S3**, particionada por año y sesión, con tablas en el catálogo
-   de Glue.
+   de Glue. Los candidatos ya tienen su camino: `f1var detect --lake s3://<lake>` los escribe en
+   `candidates/year=<año>/<session_key>.parquet` y la tabla `candidates` de Glue los expone a
+   Athena con partition projection (en código, sin aplicar).
 2. **Lambda auditora** (`src/f1var/audit.py`, `infra/envs/dev/audit.tf`; en código, sin
    aplicar): consume el stream de DynamoDB y escribe cada cambio en el bucket con Object Lock,
    encadenado por hash. Hasta que se aplique, el stream guarda los cambios 24 h y después se
