@@ -59,14 +59,17 @@ candidato guarda los que se usaron.
    la mediana de las pasadas limpias del mismo piloto por el mismo sector (mínimo 3).
 4. **Candidato** si la reducción es menor a 2 % con amarilla o a 5 % con doble amarilla.
    Severidad **alta** si además no levantó (acelerador mínimo ≥ 90) ni frenó; **media** si
-   levantó o frenó.
+   levantó o frenó; **baja** si la pasada estuvo con la bandera mostrada menos de la mitad del
+   tiempo (`flag_coverage`).
 
-### Sobrepaso con amarilla (v1)
+### Sobrepaso con amarilla (v2)
 
 `src/f1var/detectors/overtakes.py`.
 
 1. Busca ganancias de posición en `position` mientras hay alguna amarilla activa.
-2. Identifica al auto superado (el que perdió esa posición en ±5 s) y descarta el caso si:
+2. Identifica a cada auto superado: los que estaban entre la posición nueva y la anterior y
+   perdieron posición en ±5 s (una ganancia de dos posiciones supera a dos autos). Descarta el
+   par si:
    - ese auto entró a boxes dentro de los 60 s, o
    - ese auto se movió 3 posiciones o más en ±60 s: se accidentó o se detuvo y los demás lo
      pasaron. En Bakú 2024 esto eliminó 14 falsos positivos del choque de Sainz y Pérez.
@@ -74,10 +77,14 @@ candidato guarda los que se usaron.
    30 s antes y 10 s después del cambio de posición:
    - si el que ganó la posición nunca quedó adelante, es un reacomodo del feed de posiciones y se
      descarta;
-   - si lo pasó, toma el punto del cruce: fuera de un sector con amarilla es un sobrepaso legal y
-     se descarta; dentro, queda con severidad **media**, `location_confirmed: true`,
-     `pass_sector` y `pass_lap_frac`.
+   - si lo pasó, toma el punto del cruce. Dentro de un sector con amarilla queda con severidad
+     **media**, `location_confirmed: true`, `pass_sector` y `pass_lap_frac`. Fuera, es un
+     sobrepaso legal y se descarta, **salvo que el mapa de sectores sea de otro año**: en ese caso
+     el límite de la zona es dudoso y queda con severidad **baja** y
+     `pass_outside_yellow_per_map: true`.
 4. Sin telemetría, queda con severidad **baja** y `location_confirmed: false`.
+5. Si el mismo piloto tiene una ganancia sin auto superado identificado y otra identificada a
+   menos de 10 s, se queda solo con la identificada.
 
 ### Qué guarda un candidato
 
@@ -138,14 +145,55 @@ no se comparte con quien revisa.
 - **VSC y safety car.** Las vueltas bajo VSC cuentan como pasadas limpias si no coinciden con
   una amarilla de sector, y bajan la velocidad de referencia (el detector queda más permisivo).
 
-## Validación con datos reales: Bakú 2024
+## Validación con datos reales
+
+### Zandvoort 2026: 4 de 4 sancionados encontrados
+
+Sesión 11353, 72 vueltas, 73 amarillas de sector. Los comisarios sancionaron cuatro infracciones
+con bandera amarilla y revisaron una quinta sin sanción:
+
+- **Vuelta 1, curva 14.** Verstappen se detuvo y cayó del 7° al 22° en 10 segundos.
+  - **Lindblad** (drive-through): detectado, supera a Gasly.
+  - **Colapinto** (drive-through): detectado, supera a Tsunoda.
+  - **Ocon** (sin sanción): detectado, supera a Albon.
+
+  Los tres como sobrepasos de severidad baja: la ubicación confirma el cruce con doble amarilla
+  en pista, pero según el mapa de sectores (de 2021) un poco después de la zona con bandera.
+- **Vuelta 66, sector 5.**
+  - **Lawson** (10 s): detectado, −4,3 %, más rápido que en sus vueltas limpias.
+  - **Colapinto** (10 s): detectado, −3,6 %.
+
+  Los dos con severidad media.
+- **Sin investigar por la FIA:**
+  - Sainz: vuelta 3, sector 13, redujo 1,4 %, severidad media.
+  - Albon: severidad baja, porque pasó solo el 14 % del sector con la bandera mostrada.
+  - Bortoleto, Pérez y Antonelli: sobrepasos de severidad baja fuera de la zona según el mapa.
+
+Qué enseñó esta carrera:
+
+- **La bandera se muestra antes del mensaje.** La FIA fecha las infracciones de la vuelta 1 a las
+  13:04:49 UTC; el primer mensaje de doble amarilla en `race_control` es de las 13:04:56. Las
+  horas entre paréntesis de los mensajes de los comisarios están en hora local.
+- **Una infracción con amarilla no siempre es no frenar.** En la vuelta 1 todos iban un 25 % más
+  lentos que en vuelta limpia; la infracción fue adelantar.
+- **El mapa de sectores importa.** Con un mapa de otro año, descartar como legal un sobrepaso a
+  pocos cientos de metros de la bandera es demasiado confiado.
+
+### Bakú 2024: de 17 candidatos a 3
 
 Sesión 9598, en seco, 51 vueltas. De 20 ventanas de amarilla, 7 fueron antes de la largada y 8
 después de la bandera a cuadros; quedan 4 en carrera.
 
-- **v0: 17 candidatos.** 15 eran "sobrepasos" a Sainz y Pérez tras su choque en la vuelta 50
-  (los demás pasaron autos accidentados) y 2 eran reacomodos del feed de posiciones: la
-  ubicación muestra que Hülkenberg siguió adelante de Hamilton y Bearman.
-- **v1: 1 candidato.** Bearman, vuelta 50, sector 3, amarilla simple: 153,9 km/h contra 156,8 de
-  referencia (−1,85 %, umbral 2 %). Requiere revisión humana y, por lo de arriba, comparación
-  con los autos que pasaron al mismo tiempo.
+- **v0: 17 candidatos.** 15 eran "sobrepasos" a Sainz y Pérez tras su choque en la vuelta 50:
+  los demás pasaron autos accidentados.
+- **v2: 3 candidatos.**
+  - **Bearman, vuelta 50, sector 3, amarilla simple:** 153,9 km/h contra 156,8 de referencia
+    (−1,85 %, umbral 2 %), severidad media.
+  - **Hamilton y Bearman pasando a Hülkenberg:** severidad baja. La ubicación ubica el cruce a
+    las 12:34:19, en la fracción 0,253 de la vuelta, unos 180 m después de la zona con doble
+    amarilla, con un mapa de sectores de 2022.
+
+  Ninguno aparece en los mensajes de los comisarios durante la carrera. Sí figuran, para
+  investigar después de la carrera, infracciones al virtual safety car (desplegado a las
+  12:34:38) de Hülkenberg, Verstappen, Ocon y Gasly. Lo que se decidió después está en los
+  documentos de la FIA, que todavía no cruzamos.
