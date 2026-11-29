@@ -242,3 +242,44 @@ def test_position_feed_shuffle_without_real_pass_is_dropped():
     ranges = {4: (0.0, 0.45), 5: (0.45, 0.6), 6: (0.6, 1.0)}
     tel = _tel_two_cars(-0.005, -0.005)  # el 8 nunca queda adelante
     assert overtakes.detect(_gain_of_8_over_7(), WIN, tel=tel, ranges=ranges).empty
+
+
+def test_multi_position_gain_evaluates_each_passed_car():
+    # 8 gana dos posiciones: supera a 5 (que se accidenta y cae al fondo) y a 6 (sobrepaso real)
+    windows = pd.DataFrame([{"sector": 3, "level": "YELLOW", "start": _ts(0), "end": _ts(60)}])
+    rows = [
+        {"date": _ts(0), "driver_number": 5, "position": 1},
+        {"date": _ts(0), "driver_number": 6, "position": 2},
+        {"date": _ts(0), "driver_number": 8, "position": 3},
+        {"date": _ts(0), "driver_number": 9, "position": 4},
+        {"date": _ts(0), "driver_number": 10, "position": 5},
+        {"date": _ts(10), "driver_number": 8, "position": 1},
+        {"date": _ts(10), "driver_number": 5, "position": 2},
+        {"date": _ts(10), "driver_number": 6, "position": 3},
+        {"date": _ts(12), "driver_number": 5, "position": 5},
+    ]
+    c = overtakes.detect(pd.DataFrame(rows), windows)
+    assert [e["passed_driver"] for e in c["evidence"]] == [6]
+
+
+def test_untrusted_sector_map_keeps_pass_outside_yellow_as_low():
+    ranges = {4: (0.0, 0.45), 5: (0.45, 0.6), 6: (0.6, 1.0)}
+    win = pd.DataFrame([{"sector": 6, "level": "YELLOW", "start": _ts(0), "end": _ts(60)}])
+    tel = _tel_two_cars(-0.005, +0.005)  # cruce en el sector 5, amarilla en el 6
+    c = overtakes.detect(_gain_of_8_over_7(), win, tel=tel, ranges=ranges, trust_sector_map=False)
+    assert len(c) == 1 and c.iloc[0]["severity"] == "baja"
+    assert c.iloc[0]["evidence"]["pass_outside_yellow_per_map"] is True
+
+
+def test_passage_mostly_before_the_flag_is_low_severity():
+    car, loc, laps, rc = synthetic_session({1: 1.0, 44: 0.85})
+    tel = track.build_telemetry(car, loc, laps)
+    windows = flags.yellow_windows(rc)
+    ranges = {2: (0.25, 0.5)}
+    # la bandera aparece casi al final de la pasada del auto 1 por el sector
+    first = yellow_flags.detect(tel, windows, ranges).iloc[0]
+    passage_end = pd.Timestamp(first["date"]) + pd.Timedelta(seconds=LAP_S * 0.25)
+    late = windows.assign(start=passage_end - pd.Timedelta(seconds=2))
+    c = yellow_flags.detect(tel, late, ranges)
+    assert c.iloc[0]["evidence"]["flag_coverage"] < 0.5
+    assert c.iloc[0]["severity"] == "baja"
