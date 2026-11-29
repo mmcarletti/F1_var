@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from f1var.detectors import CANDIDATE_COLUMNS
@@ -31,6 +32,26 @@ def _sector_of(frac: float, ranges: dict[int, tuple[float, float]]) -> int | Non
     return None
 
 
+def gap_series(
+    tel: pd.DataFrame, gainer: int, passed: int, lo: pd.Timestamp, hi: pd.Timestamp
+) -> pd.DataFrame:
+    """Avance de `gainer` y de `passed` en los instantes de las muestras de `gainer`.
+
+    El avance de `passed` se interpola en esos instantes en vez de tomar su muestra más cercana:
+    las dos series no están sincronizadas y, a 250 km/h, medio segundo de desfase son 35 m.
+    """
+    g, p = _progress(tel, gainer), _progress(tel, passed)
+    g = g[(g["date"] >= lo) & (g["date"] <= hi)]
+    if g.empty or len(p) < 2:
+        return pd.DataFrame(columns=["date", "progress", "lap_frac", "p_progress"])
+    tp = p["date"].astype("int64").to_numpy()
+    tg = g["date"].astype("int64").to_numpy()
+    inside = (tg >= tp[0]) & (tg <= tp[-1])
+    g = g[inside].copy()
+    g["p_progress"] = np.interp(tg[inside], tp, p["progress"].to_numpy())
+    return g
+
+
 def locate_pass(
     tel: pd.DataFrame,
     gainer: int,
@@ -45,18 +66,8 @@ def locate_pass(
     Devuelve {"passed": False} si en la ubicación no hubo sobrepaso, o
     {"passed": True, "lap_frac": f, "sector": s, "date": t} con el punto del cruce.
     """
-    g, p = _progress(tel, gainer), _progress(tel, passed)
     lo, hi = at - pd.Timedelta(seconds=before_s), at + pd.Timedelta(seconds=after_s)
-    g = g[(g["date"] >= lo) & (g["date"] <= hi)]
-    if g.empty or p.empty:
-        return None
-    both = pd.merge_asof(
-        g,
-        p.rename(columns={"progress": "p_progress", "lap_frac": "p_frac"}),
-        on="date",
-        direction="nearest",
-        tolerance=pd.Timedelta("1s"),
-    ).dropna()
+    both = gap_series(tel, gainer, passed, lo, hi)
     if len(both) < 2:
         return None
     ahead = both["progress"] > both["p_progress"]
