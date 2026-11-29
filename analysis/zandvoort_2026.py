@@ -7,7 +7,8 @@ Uso:
 Produce tres conjuntos:
 - candidates: los candidatos del detector, cada uno con lo que decidió la FIA.
 - lap54_sector5: reducción de velocidad de cada pasada por el sector 5 con la amarilla de la
-  vuelta 54 (14:44 UTC; la FIA la comunicó en la 66), contra el umbral.
+  vuelta 54 (14:44 UTC; la FIA la comunicó en la 66), medida como el detector: solo en el tramo
+  en que podía reaccionar (bandera + 1 s), con el tiempo de aviso de cada auto.
 - lap1_positions: posición (feed de cronometraje) de los seis autos involucrados en la vuelta 1,
   con las ventanas de doble amarilla y la hora de la infracción según la FIA. Se usa el feed y
   no la distancia por ubicación: restar fracciones de vuelta de dos autos tiene un error de
@@ -24,7 +25,12 @@ import pandas as pd
 
 from f1var import flags, track
 from f1var.cli import run_detectors
-from f1var.detectors.yellow_flags import YellowThresholds, _overlaps_any, zone_passages
+from f1var.detectors.yellow_flags import (
+    YellowThresholds,
+    _overlaps_any,
+    reactable_comparison,
+    zone_passages,
+)
 
 UTC = "2026-08-23T{}Z"
 
@@ -83,25 +89,39 @@ def main(session_dir: Path) -> dict:
     clean = passages[~_overlaps_any(passages, windows)]
     w5 = windows[(windows["sector"] == 5) & (windows["start"] >= _ts("14:40:00"))]
     lap54 = []
+    thresholds = YellowThresholds()
     for w in w5.itertuples():
         hit = passages[(passages["start"] <= w.end) & (passages["end"] >= w.start)]
         for p in hit.itertuples():
-            ref = clean.loc[clean["driver_number"] == p.driver_number, "mean_speed"].median()
-            dur = (p.end - p.start).total_seconds()
-            cov = max((min(p.end, w.end) - max(p.start, w.start)).total_seconds(), 0) / dur
+            clean_laps = clean.loc[clean["driver_number"] == p.driver_number, "lap_number"].tolist()
+            cmp = reactable_comparison(
+                tel,
+                clean_laps,
+                int(p.driver_number),
+                int(p.lap_number),
+                lo,
+                hi,
+                w.start,
+                p.start,
+                thresholds.reaction_s,
+            )
+            reactable = cmp["reactable_share"] > 0
             lap54.append(
                 {
                     "driver": names[int(p.driver_number)],
                     "level": w.level,
                     "start": p.start.strftime("%H:%M:%S"),
-                    "reduction_pct": round(float((ref - p.mean_speed) / ref * 100), 2),
-                    "mean_kmh": round(float(p.mean_speed), 1),
-                    "ref_kmh": round(float(ref), 1),
-                    "coverage": round(cov, 2),
+                    "warning_s": cmp["warning_s"],
+                    "reactable_share": cmp["reactable_share"],
+                    "surprise": reactable
+                    and cmp["reactable_share"] < thresholds.min_reactable_share,
+                    "reduction_pct": cmp.get("reduction_pct"),
+                    "own_laps_faster_pct": cmp.get("own_laps_faster_pct"),
+                    "mean_kmh": cmp.get("speed_kmh"),
+                    "ref_kmh": cmp.get("reference_speed_kmh"),
                     "outcome": FIA.get((int(p.driver_number), "lap54"), ("no investigado",))[0],
                 }
             )
-    thresholds = YellowThresholds()
 
     # 3. vuelta 1: posiciones de los autos involucrados según el feed de cronometraje
     t0, t1 = _ts("13:04:40"), _ts("13:05:15")

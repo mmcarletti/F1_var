@@ -164,7 +164,7 @@ no se comparte con quien revisa.
 ### Zandvoort 2026: 4 de 4 sancionados encontrados
 
 Sesión 11353, 72 vueltas, 73 amarillas de sector. Los comisarios sancionaron cuatro infracciones
-con bandera amarilla y revisaron una quinta sin sanción:
+con bandera amarilla y revisaron una quinta sin sanción. El detector marca 9 candidatos:
 
 - **Vuelta 1, curva 14.** Verstappen se detuvo y cayó del 7° al 22° en 10 segundos.
   - **Lindblad** (drive-through): detectado, supera a Gasly.
@@ -174,14 +174,16 @@ con bandera amarilla y revisaron una quinta sin sanción:
   Los tres como sobrepasos de severidad baja: la ubicación confirma el cruce con doble amarilla
   en pista, pero según el mapa de sectores (de 2021) un poco después de la zona con bandera.
 - **Vuelta 54, sector 5** (la FIA lo comunicó en la vuelta 66; las vueltas son las del líder).
-  - **Lawson** (10 s): detectado, −4,3 %, más rápido que en sus vueltas limpias.
-  - **Colapinto** (10 s): detectado, −3,6 %.
+  - **Lawson** (10 s): entró 0,7 s antes de la bandera; en el tramo en que podía reaccionar
+    (52 % del sector) pasó 1,3 % más rápido que en sus vueltas limpias.
+  - **Colapinto** (10 s): entró 0,1 s después; en el tramo reaccionable (70 %) pasó 1,5 % más
+    rápido.
 
-  Los dos con severidad media.
-- **Sin investigar por la FIA:**
-  - Sainz: vuelta 3, sector 13, redujo 1,4 %, severidad media.
-  - Albon: severidad baja, porque pasó solo el 14 % del sector con la bandera mostrada.
-  - Bortoleto, Pérez y Antonelli: sobrepasos de severidad baja fuera de la zona según el mapa.
+  Los dos con severidad media. Lawson queda justo arriba del límite de bandera sorpresiva.
+- **Sin investigar por la FIA:** Sainz (vuelta 3, redujo 1,6 % con 0,8 s de aviso, media) y tres
+  sobrepasos de severidad baja fuera de la zona según el mapa (Bortoleto, Pérez y Antonelli).
+- **Albon** ya no es candidato: entró 3,3 s antes de la bandera y salió del sector antes de poder
+  reaccionar.
 
 Qué enseñó esta carrera:
 
@@ -193,16 +195,16 @@ Qué enseñó esta carrera:
 - **El mapa de sectores importa.** Con un mapa de otro año, descartar como legal un sobrepaso a
   pocos cientos de metros de la bandera es demasiado confiado.
 
-### Bakú 2024: de 17 candidatos a 3
+### Bakú 2024: de 17 candidatos a 4
 
 Sesión 9598, en seco, 51 vueltas. De 20 ventanas de amarilla, 7 fueron antes de la largada y 8
 después de la bandera a cuadros; quedan 4 en carrera.
 
 - **v0: 17 candidatos.** 15 eran "sobrepasos" a Sainz y Pérez tras su choque en la vuelta 50:
   los demás pasaron autos accidentados.
-- **v2: 3 candidatos.**
-  - **Bearman, vuelta 50, sector 3, amarilla simple:** 153,9 km/h contra 156,8 de referencia
-    (−1,85 %, umbral 2 %), severidad media.
+- **v3: 4 candidatos.**
+  - **Bearman y Hamilton, vuelta 50, sector 3, amarilla simple,** con 34 s de aviso: en el tramo
+    reaccionable redujeron 1,7 % y 1,6 % (umbral 2 %), severidad media.
   - **Hamilton y Bearman pasando a Hülkenberg:** severidad baja. La ubicación ubica el cruce a
     las 12:34:19, en la fracción 0,253 de la vuelta, unos 180 m después de la zona con doble
     amarilla, con un mapa de sectores de 2022.
