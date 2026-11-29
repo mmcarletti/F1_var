@@ -1,100 +1,115 @@
 # F1_var
 
-Un "VAR" para las sanciones de Fórmula 1: detecta posibles infracciones a partir de datos y
-video, las pone frente a los comisarios con toda la evidencia y deja un registro público e
-inmutable de cada decisión.
+A "VAR" for Formula 1 penalties: it detects possible infringements from data and video, puts
+them in front of the stewards with all the evidence, and keeps a public, immutable record of
+every decision.
 
-El objetivo es la **transparencia y la equidad**: que casos similares reciban decisiones
-similares, sin importar el equipo o el piloto, y que eso se pueda medir.
+The goal is **transparency and fairness**: similar cases should get similar decisions,
+regardless of team or driver, and that should be measurable.
 
-> El sistema **propone, no sanciona**. Toda decisión es humana y queda justificada.
+> The system **proposes, it doesn't penalize**. Every decision is made by a human and comes
+> with a justification.
 
-## Qué detecta
+## What it detects
 
-| Detector | Datos | Estado |
+| Detector | Data | Status |
 |---|---|---|
-| Desaceleración insuficiente con bandera amarilla / doble amarilla | OpenF1: race_control, car_data, location, laps | ✅ v1: tiempo de aviso, tramo reaccionable, cada auto contra sus propias vueltas |
-| Sobrepaso bajo amarilla | OpenF1: position, pit, location | ✅ v2: confirmado con la ubicación |
-| Límites de pista | Posición + visión por computadora | 🔜 |
-| Toques leves | Proximidad + telemetría + radio + video | 🔜 |
+| Not slowing down enough under a yellow / double yellow flag | OpenF1: race_control, car_data, location, laps | ✅ v1: warning time, reactable part of the sector, each car against its own laps |
+| Overtaking under yellow | OpenF1: position, pit, location | ✅ v2: confirmed with car location |
+| Track limits | Position + computer vision | 🔜 |
+| Minor contact | Proximity + telemetry + radio + video | 🔜 |
 
-Además incluye **modo de revisión ciega**: los pilotos se muestran como "Auto A / Auto B" y el
-mapeo real queda sellado aparte hasta que se registra la decisión.
+It also includes a **blind review mode**: drivers are shown as "Car A / Car B" and the real
+mapping is sealed separately until the decision is recorded.
 
-## Casos con datos reales
+## Real-data cases
 
-- **GP de Barcelona 2026, sector 10.** Nueve autos pasaron por la misma amarilla y solo Colapinto
-  fue sancionado (10 s). Con una regla fija, revisión ciega y cada auto comparado contra sus propias
-  vueltas, el sistema también manda a revisión a Lawson, que pasó 2 s detrás con más aviso, y deja
-  a Hamilton a criterio humano porque la bandera se encendió con él ya adentro del sector.
-  Reproducible con [`analysis/barcelona_2026.py`](analysis/barcelona_2026.py).
-- **GP de Países Bajos 2026, Zandvoort.** De 4 sancionados por bandera amarilla, el detector
-  encontró los 4. Reproducible con [`analysis/zandvoort_2026.py`](analysis/zandvoort_2026.py).
+- **Barcelona GP 2026, sector 10.** Nine cars went through the same yellow flag and only Colapinto
+  was penalized (10 s). With a fixed rule, blind review and each car compared against its own
+  laps, the system also sends Lawson to review, who went through 2 s behind with more warning, and
+  leaves Hamilton to human judgment because the flag came on with him already inside the sector.
+  Reproducible with [`analysis/barcelona_2026.py`](analysis/barcelona_2026.py).
+- **Dutch GP 2026, Zandvoort.** Of 4 drivers penalized for yellow flag infringements, the detector
+  found all 4. Reproducible with [`analysis/zandvoort_2026.py`](analysis/zandvoort_2026.py).
 
-El detalle de cada caso y los límites del método están en [`docs/detectors.md`](docs/detectors.md).
+The details of each case and the limitations of the method are in
+[`docs/detectors.md`](docs/detectors.md) (in Spanish).
 
-## Estructura
+## Layout
 
 ```
 src/f1var/
-  openf1.py          cliente de la API de OpenF1
-  ingest.py          descarga de sesiones a Parquet (local / S3)
-  flags.py           ventanas de bandera amarilla desde race_control
-  track.py           posición en la vuelta y zonas de sectores de comisarios
-  detectors/         detectores (amarillas, sobrepasos)
-  blind.py           revisión ciega
-  cli.py             comando `f1var`
-config/circuits/     mapeo de sectores de comisarios por circuito
-infra/bootstrap/     state remoto, OIDC GitHub → AWS, roles, presupuesto (se aplica una vez)
-infra/envs/dev/      data lake, Athena, tabla de casos, auditoría WORM
-docs/                documentación en dos capas (ver docs/README.md)
+  openf1.py          OpenF1 API client
+  ingest.py          downloads sessions to Parquet (local / S3)
+  flags.py           yellow flag windows from race_control
+  track.py           position within the lap and marshal sector zones
+  detectors/         detectors (yellow flags, overtakes)
+  blind.py           blind review
+  lake.py            candidates to the data lake (Parquet by year)
+  audit.py           hash-chained audit log (DynamoDB stream -> S3 Object Lock)
+  cli.py             the `f1var` command
+analysis/            reproducible analyses of real races
+config/circuits/     marshal sector mapping per circuit
+infra/bootstrap/     remote state, GitHub -> AWS OIDC, roles, budget (applied once)
+infra/envs/dev/      data lake, Athena, cases table, WORM audit log
+docs/                two-layer documentation, in Spanish (see docs/README.md)
 ```
 
-## Uso local
+## Local usage
 
 ```bash
-python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate   # on Windows: .venv\Scripts\activate
 pip install -e ".[dev,aws]"
 
-# 1. Elegir una sesión: https://api.openf1.org/v1/sessions?year=2024&session_name=Race
+# 1. Pick a session: https://api.openf1.org/v1/sessions?year=2026&session_name=Race
 f1var ingest --session-key <SESSION_KEY> --out data/raw
 
-# 2. Correr los detectores
+# 2. Map the circuit's marshal sectors (circuit_key and circuit_short_name come from the session)
+f1var circuit --circuit-key <CIRCUIT_KEY> --year <YEAR> --name <CIRCUIT_SHORT_NAME>
+
+# 3. Run the detectors
 f1var detect --session-dir data/raw/<SESSION_KEY> --out candidates.csv
 
-# 2b. Igual, pero en modo ciego
-f1var detect --session-dir data/raw/<SESSION_KEY> --out candidates.csv --blind-salt "gp-x"
+# 3b. Same, in blind mode, also writing the candidates to the data lake
+f1var detect --session-dir data/raw/<SESSION_KEY> --out candidates.csv --blind-salt "gp-x" --lake data/lake
 ```
 
 Tests: `pytest -q` · Lint: `ruff check .`
 
-## Infraestructura en AWS
+Note: while a live F1 session is running, OpenF1 restricts its whole API (including past
+sessions) to authenticated users; if ingestion fails with a 401, wait until the session ends.
 
-Sin claves de larga duración: GitHub Actions se autentica por **OIDC**.
+## AWS infrastructure
 
-1. **Bootstrap (una vez, desde tu máquina):**
+No long-lived keys: GitHub Actions authenticates through **OIDC**.
+
+1. **Bootstrap (once, from your machine):**
    ```bash
    cd infra/bootstrap
-   cp terraform.tfvars.example terraform.tfvars   # completar budget_email
+   cp terraform.tfvars.example terraform.tfvars   # fill in budget_email
    terraform init && terraform apply
    ```
-2. En GitHub → *Settings → Secrets and variables → Actions → Variables*, cargar los outputs:
-   `TF_STATE_BUCKET`, `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN` y `AWS_ACCOUNT_ID`
-   (este último hace que Terraform se niegue a aplicar en cualquier otra cuenta).
-3. En *Settings → Environments*, crear `dev` con **revisores obligatorios**.
-4. Desde ahí: cada PR que toque `infra/` corre `plan`; el merge a `main` corre `apply`
-   (previa aprobación en el environment).
+2. In GitHub → *Settings → Secrets and variables → Actions → Variables*, add the outputs:
+   `TF_STATE_BUCKET`, `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN` and `AWS_ACCOUNT_ID`
+   (the last one makes Terraform refuse to apply to any other account).
+3. In *Settings → Environments*, create `dev` with **required reviewers**.
+4. From then on, every PR that touches `infra/` runs `plan`, and merging to `main` runs `apply`
+   (after approval in the environment).
 
-El bootstrap crea un presupuesto mensual con alertas al 50/80/100% medido **sin créditos**,
-para ver el consumo real aunque la factura dé cero.
+The apply role can only create roles that carry a permissions boundary, so it can't escalate to
+admin. The bootstrap also creates a monthly budget with alerts at 50/80/100%, measured
+**without credits**, so real usage shows up even when the bill is zero.
 
-## Advertencias
+## Caveats
 
-- Los umbrales de desaceleración **no son los oficiales** de la FIA (no son públicos); son
-  configurables y quedan registrados en la evidencia de cada candidato.
-- Sin `config/circuits/<circuito>.yaml`, las zonas de los sectores de comisarios se aproximan
-  repartiendo la vuelta en partes iguales y el candidato queda marcado como aproximado.
-- Las imágenes de las transmisiones de F1 tienen derechos: para video usar material propio o
-  de simuladores.
+- The slowdown thresholds **are not the FIA's official ones** (those aren't public); they are
+  configurable and recorded in the evidence of every candidate.
+- Without `config/circuits/<circuit>.yaml`, marshal sector zones are approximated by splitting
+  the lap into equal parts, and the candidate is flagged as approximate. The public sector maps
+  may be from an earlier season; `f1var circuit` warns when that happens.
+- F1 broadcast footage is copyrighted: for video work, use your own material or footage from
+  simulators.
 
-Ver la [documentación](docs/README.md): una [visión general](docs/overview.md) para cualquiera y la parte técnica en [datos y detectores](docs/detectors.md) y [arquitectura](docs/architecture.md).
+See the [documentation](docs/README.md) (in Spanish): an [overview](docs/overview.md) for
+everyone, and the technical part in [data and detectors](docs/detectors.md) and
+[architecture](docs/architecture.md).
