@@ -142,6 +142,12 @@ no se comparte con quien revisa.
   pasada con la de los otros autos bajo la misma bandera.
 - **"Levantó o frenó" no distingue una curva.** En un sector de frenada fuerte, frenar es lo
   normal; habría que compararlo con las vueltas limpias del mismo piloto.
+- **La distancia entre dos autos tiene un error de 10 a 20 m.** La posición en la vuelta de
+  cada auto sale de sumar las distancias entre sus propias muestras de ubicación y normalizar por
+  el largo de su vuelta; el ruido se acumula distinto en cada auto. Alcanza para saber si hubo
+  sobrepaso, pero no para ubicar el cruce al metro: un cruce a menos de ~20 m del límite de un
+  sector puede caer del otro lado. Mejora pendiente: proyectar todas las posiciones sobre el
+  mismo trazado de referencia (el de MultiViewer, que ya define los sectores).
 - **VSC y safety car.** Las vueltas bajo VSC cuentan como pasadas limpias si no coinciden con
   una amarilla de sector, y bajan la velocidad de referencia (el detector queda más permisivo).
 
