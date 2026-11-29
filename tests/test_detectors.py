@@ -283,3 +283,11 @@ def test_passage_mostly_before_the_flag_is_low_severity():
     c = yellow_flags.detect(tel, late, ranges)
     assert c.iloc[0]["evidence"]["flag_coverage"] < 0.5
     assert c.iloc[0]["severity"] == "baja"
+
+
+def test_evidence_ranks_passage_against_own_clean_laps():
+    car, loc, laps, rc = synthetic_session({1: 1.0, 44: 0.85})
+    tel = track.build_telemetry(car, loc, laps)
+    c = yellow_flags.detect(tel, flags.yellow_windows(rc), {2: (0.25, 0.5)})
+    pct = c.iloc[0]["evidence"]["own_laps_faster_pct"]
+    assert 0 <= pct <= 100
