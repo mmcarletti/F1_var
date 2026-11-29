@@ -57,10 +57,18 @@ candidato guarda los que se usaron.
    velocidad, acelerador y freno de `car_data` por cercanía temporal (tolerancia 500 ms).
 3. **Comparación.** Para cada pasada por el sector con bandera, se compara la velocidad media con
    la mediana de las pasadas limpias del mismo piloto por el mismo sector (mínimo 3).
-4. **Candidato** si la reducción es menor a 2 % con amarilla o a 5 % con doble amarilla.
-   Severidad **alta** si además no levantó (acelerador mínimo ≥ 90) ni frenó; **media** si
-   levantó o frenó; **baja** si la pasada estuvo con la bandera mostrada menos de la mitad del
-   tiempo (`flag_coverage`).
+4. **Tiempo de aviso y tramo reaccionable.** `warning_s` son los segundos que llevaba la bandera
+   encendida cuando el auto entró al sector (negativo si se encendió con el auto ya adentro). La
+   velocidad se mide solo en el tramo en que el piloto podía reaccionar: desde que la bandera lleva
+   1 s encendida (`reaction_s`) hasta el final del sector, contra ese mismo tramo en sus vueltas
+   limpias. `own_laps_faster_pct` dice qué parte de esas vueltas fue más rápida (50 % = su ritmo
+   normal). La reducción del sector entero queda en `full_sector_reduction_pct`.
+5. **Candidato** si la reducción en el tramo reaccionable es menor a 2 % con amarilla o a 5 % con
+   doble amarilla. Severidad **alta** si además no levantó (acelerador mínimo ≥ 90) ni frenó;
+   **media** si levantó o frenó. Si le quedó menos de la mitad del sector para reaccionar
+   (`reactable_share < 0.5`), es una **bandera sorpresiva**: severidad **baja** y
+   `surprise_flag: true`, porque no se lo puede comparar con la misma vara. Si salió del sector
+   antes de poder reaccionar, no hay candidato.
 
 ### Sobrepaso con amarilla (v2)
 

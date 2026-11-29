@@ -5,7 +5,8 @@ Uso:
     python analysis/barcelona_2026.py data/raw/11307 > barcelona_2026.json
 
 1. Todas las pasadas por el sector 10 con la amarilla simple (13:58:31 UTC) y antes del virtual
-   safety car (13:59:03), cada una comparada con las vueltas limpias del propio piloto.
+   safety car (13:59:03), cada una comparada con las vueltas limpias del propio piloto, solo en el
+   tramo en que podía reaccionar (bandera + 1 s) y con el tiempo de aviso que tuvo.
 2. Revisión ciega: cada auto con una etiqueta neutra ("Auto A"...).
 3. Una regla de revisión fija, decidida antes de ver identidades, aplicada igual a todos.
 4. Lo que decidió la FIA y cómo queda la clasificación en cada escenario.
@@ -22,7 +23,12 @@ import requests
 
 from f1var import flags, track
 from f1var.blind import blind_mapping
-from f1var.detectors.yellow_flags import _overlaps_any, zone_passages
+from f1var.detectors.yellow_flags import (
+    _overlaps_any,
+    _sector_pos,
+    reactable_comparison,
+    zone_passages,
+)
 from f1var.openf1 import fetch
 
 SECTOR = 10
@@ -32,8 +38,9 @@ BLIND_SALT = "barcelona-2026-sector-10"
 
 # Regla de revisión, fija y pública. Decide a quién se revisa, no quién recibe sanción.
 RULE = {
-    "min_flag_coverage": 0.5,  # vio la bandera al menos la mitad de su pasada
-    "max_own_laps_faster_pct": 50.0,  # y fue más rápido que su ritmo normal (mediana)
+    "reaction_s": 1.0,  # lo que pasa antes de 1 s de bandera no se le puede exigir
+    "min_reactable_share": 0.5,  # con menos de medio sector para reaccionar: bandera sorpresiva
+    "max_own_laps_faster_pct": 50.0,  # se revisa si en ese tramo fue más rápido que su mediana
 }
 
 # Lo que decidieron los comisarios (race_control; la sanción a COL fue después de la carrera).
@@ -61,19 +68,38 @@ def main(session_dir: Path) -> dict:
     labels = blind_mapping(hit["driver_number"], BLIND_SALT)
 
     cars = []
+    lo, hi = ranges[SECTOR]
     for p in hit.itertuples():
-        ref = clean.loc[clean["driver_number"] == p.driver_number, "mean_speed"]
-        med = float(ref.median())
+        clean_laps = clean.loc[clean["driver_number"] == p.driver_number, "lap_number"].tolist()
+        cmp = reactable_comparison(
+            tel,
+            clean_laps,
+            int(p.driver_number),
+            int(p.lap_number),
+            lo,
+            hi,
+            FLAG_AT,
+            p.start,
+            RULE["reaction_s"],
+        )
+        # Distribución de sus vueltas limpias en el mismo tramo, respecto de su mediana
+        mine = tel[tel["driver_number"] == p.driver_number]
+        pos, width = _sector_pos(mine["lap_frac"], lo, hi)
+        p0 = (cmp["reactable_from_lap_frac"] - lo) % 1.0
+        seg = mine[(pos >= p0) & (pos <= width) & mine["lap_number"].isin(clean_laps)]
+        refs = seg.groupby("lap_number")["speed"].mean()
+        med = float(refs.median())
+        surprise = cmp["reactable_share"] < RULE["min_reactable_share"]
+        if surprise:
+            status = "sorpresiva"
+        elif cmp["own_laps_faster_pct"] < RULE["max_own_laps_faster_pct"]:
+            status = "revisar"
+        else:
+            status = "no revisar"
         prev = passages[
             (passages["driver_number"] == p.driver_number)
             & (passages["lap_number"] == p.lap_number - 1)
         ]
-        dur = (p.end - p.start).total_seconds()
-        coverage = max((min(p.end, VSC_AT) - max(p.start, FLAG_AT)).total_seconds(), 0) / dur
-        own_faster = float((ref > p.mean_speed).mean() * 100)
-        flagged = coverage >= RULE["min_flag_coverage"] and (
-            own_faster < RULE["max_own_laps_faster_pct"]
-        )
         outcome, detail = FIA.get(
             int(p.driver_number), ("no anotado", "Sin mensaje de los comisarios")
         )
@@ -84,12 +110,25 @@ def main(session_dir: Path) -> dict:
                 "team": drivers.loc[p.driver_number, "team_name"],
                 "lap": int(p.lap_number),
                 "entered": p.start.strftime("%H:%M:%S"),
-                "seconds_after_flag": round((p.start - FLAG_AT).total_seconds(), 1),
-                "speed_kmh": round(float(p.mean_speed), 1),
-                "own_median_kmh": round(med, 1),
-                "vs_own_median_pct": round((med - p.mean_speed) / med * 100, 2),
-                "own_laps_faster_pct": round(own_faster, 1),
-                "flag_coverage": round(coverage, 2),
+                "warning_s": cmp["warning_s"],
+                "reactable_share": cmp["reactable_share"],
+                "speed_kmh": cmp["speed_kmh"],
+                "own_median_kmh": cmp["reference_speed_kmh"],
+                "vs_own_median_pct": cmp["reduction_pct"],
+                "own_laps_faster_pct": cmp["own_laps_faster_pct"],
+                "full_sector_vs_median_pct": round(
+                    float(
+                        (
+                            ref_full := clean.loc[
+                                clean["driver_number"] == p.driver_number, "mean_speed"
+                            ].median()
+                        )
+                        - p.mean_speed
+                    )
+                    / ref_full
+                    * 100,
+                    2,
+                ),
                 "vs_previous_lap_pct": round(
                     float(
                         (prev["mean_speed"].iloc[0] - p.mean_speed)
@@ -100,8 +139,9 @@ def main(session_dir: Path) -> dict:
                 )
                 if len(prev)
                 else None,
-                "clean_laps_vs_median_pct": [round((med - v) / med * 100, 2) for v in ref],
-                "rule_review": bool(flagged),
+                "clean_laps_vs_median_pct": [round((med - v) / med * 100, 2) for v in refs],
+                "status": status,
+                "rule_review": status == "revisar",
                 "fia": outcome,
                 "fia_detail": detail,
             }
