@@ -291,3 +291,25 @@ def test_evidence_ranks_passage_against_own_clean_laps():
     c = yellow_flags.detect(tel, flags.yellow_windows(rc), {2: (0.25, 0.5)})
     pct = c.iloc[0]["evidence"]["own_laps_faster_pct"]
     assert 0 <= pct <= 100
+
+
+def test_surprise_flag_when_flag_appears_with_car_inside_the_sector():
+    car, loc, laps, rc = synthetic_session({1: 1.0, 44: 0.85})
+    tel = track.build_telemetry(car, loc, laps)
+    windows = flags.yellow_windows(rc)
+    ranges = {2: (0.25, 0.5)}
+    first = yellow_flags.detect(tel, windows, ranges).iloc[0]
+    # La bandera se enciende con el auto 1 a tres cuartos del sector
+    late = windows.assign(start=pd.Timestamp(first["date"]) + pd.Timedelta(seconds=LAP_S * 0.18))
+    ev = yellow_flags.detect(tel, late, ranges).iloc[0]["evidence"]
+    assert ev["warning_s"] < 0
+    assert ev["surprise_flag"] is True and ev["reactable_share"] < 0.5
+
+
+def test_warning_time_and_full_reactable_sector_when_flag_was_already_on():
+    car, loc, laps, rc = synthetic_session({1: 1.0, 44: 0.85})
+    tel = track.build_telemetry(car, loc, laps)
+    c = yellow_flags.detect(tel, flags.yellow_windows(rc), {2: (0.25, 0.5)})
+    ev = c.iloc[0]["evidence"]
+    assert ev["warning_s"] > 0
+    assert ev["surprise_flag"] is False and ev["reactable_share"] > 0.9
