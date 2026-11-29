@@ -78,6 +78,10 @@ def detect(
             if len(ref) < thresholds.min_reference_laps:
                 continue
             ref_speed = float(ref.median())
+            # Qué parte de sus propias vueltas limpias fue más rápida que esta pasada: 50 % es su
+            # ritmo normal; cerca de 0 %, pasó con amarilla más rápido que casi siempre. Es más
+            # robusto que un umbral fijo, porque la variación normal entre vueltas ya es de 2-3 %.
+            own_faster_pct = float((ref > p.mean_speed).mean() * 100)
             reduction_pct = (ref_speed - p.mean_speed) / ref_speed * 100
             lifted = bool(p.min_throttle < thresholds.lift_throttle or p.max_brake > 0)
             if reduction_pct >= required:
@@ -107,6 +111,7 @@ def detect(
                         "min_throttle": float(p.min_throttle),
                         "max_brake": float(p.max_brake),
                         "reference_laps": int(len(ref)),
+                        "own_laps_faster_pct": round(own_faster_pct, 1),
                         "flag_coverage": round(coverage, 2),
                         "zone_lap_frac": [lo, hi],
                         "zone_is_approximate": approx_zones,

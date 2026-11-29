@@ -1,0 +1,24 @@
+# Catalunya (2023), circuit_key 15.
+# Generado con `f1var circuit` desde la API de circuitos de MultiViewer.
+# lap_frac 0 = línea de control. Cada sector va desde su marcador hasta el siguiente.
+# Si la FIA cambia los sectores de un año a otro, regenerar con el año correcto.
+circuit_key: 15
+year: 2023
+source: api.multiviewer.app
+marshal_sectors:
+  2: [0.1342, 0.2112]
+  3: [0.2112, 0.2403]
+  4: [0.2403, 0.3245]
+  5: [0.3245, 0.3767]
+  6: [0.3767, 0.418]
+  7: [0.418, 0.5176]
+  8: [0.5176, 0.5594]
+  9: [0.5594, 0.5994]
+  10: [0.5994, 0.6442]
+  11: [0.6442, 0.7166]
+  12: [0.7166, 0.7861]
+  13: [0.7861, 0.8134]
+  14: [0.8134, 0.8517]
+  15: [0.8517, 0.9039]
+  16: [0.9039, 0.9948]
+  1: [0.9948, 1.1342]
