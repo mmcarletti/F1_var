@@ -159,7 +159,7 @@ con bandera amarilla y revisaron una quinta sin sanción:
 
   Los tres como sobrepasos de severidad baja: la ubicación confirma el cruce con doble amarilla
   en pista, pero según el mapa de sectores (de 2021) un poco después de la zona con bandera.
-- **Vuelta 66, sector 5.**
+- **Vuelta 54, sector 5** (la FIA lo comunicó en la vuelta 66; las vueltas son las del líder).
   - **Lawson** (10 s): detectado, −4,3 %, más rápido que en sus vueltas limpias.
   - **Colapinto** (10 s): detectado, −3,6 %.
 
