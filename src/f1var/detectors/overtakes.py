@@ -84,7 +84,10 @@ def detect(
     pit_tolerance_s: float = 60.0,
     incident_drop: int = 3,
     incident_window_s: float = 60.0,
+    trust_sector_map: bool = True,
 ) -> pd.DataFrame:
+    """`trust_sector_map=False` cuando el mapa de sectores es de otro año: un cruce fuera del
+    sector con amarilla no se descarta, queda como candidato de severidad baja."""
     if position.empty or windows.empty:
         return pd.DataFrame(columns=CANDIDATE_COLUMNS)
 
@@ -99,73 +102,135 @@ def detect(
         if active.empty:
             continue
         near = pos[(pos["date"] - g.date).abs() <= pd.Timedelta(seconds=match_window_s)]
-        losers = near[(near["prev"] == g.position) & (near["position"] > near["prev"])]
-        passed = int(losers["driver_number"].iloc[0]) if len(losers) else None
+        # Una ganancia de k posiciones supera a k autos: los que estaban entre la posición nueva
+        # y la anterior y perdieron posición (Colapinto en Zandvoort 2026: Verstappen y Tsunoda).
+        losers = near[
+            (near["prev"] >= g.position)
+            & (near["prev"] < g.prev)
+            & (near["position"] > near["prev"])
+            & (near["driver_number"] != g.driver_number)
+        ]
+        passed_list = list(dict.fromkeys(int(d) for d in losers["driver_number"])) or [None]
+        for passed in passed_list:
+            row = _evaluate(
+                g,
+                passed,
+                active,
+                pos,
+                pit,
+                tel if use_location else None,
+                ranges,
+                pit_tolerance_s,
+                incident_drop,
+                incident_window_s,
+                trust_sector_map,
+            )
+            if row is not None:
+                rows.append(row)
+    return pd.DataFrame(_drop_unmatched_duplicates(rows), columns=CANDIDATE_COLUMNS)
 
-        if pit is not None and not pit.empty and passed is not None:
-            pits = pit[pit["driver_number"] == passed]
-            if ((pits["date"] - g.date).abs() <= pd.Timedelta(seconds=pit_tolerance_s)).any():
-                continue
 
-        # Si el auto "superado" pierde varias posiciones en poco tiempo, no fue un sobrepaso:
-        # se accidentó o se detuvo y los demás lo pasaron (Bakú 2024, Sainz y Pérez, vuelta 50).
-        if passed is not None:
-            span = pd.Timedelta(seconds=incident_window_s)
-            around = pos[
-                (pos["driver_number"] == passed)
-                & (pos["date"] >= g.date - span)
-                & (pos["date"] <= g.date + span)
-            ]
-            if not around.empty and around["position"].max() - around["position"].min() >= (
-                incident_drop
-            ):
-                continue
+def _drop_unmatched_duplicates(rows: list[dict], within_s: float = 10.0) -> list[dict]:
+    """Quita la ganancia sin auto superado identificado si el mismo piloto tiene, a menos de
+    `within_s`, otra con auto superado: es el mismo sobrepaso visto en dos actualizaciones."""
+    keep = []
+    for r in rows:
+        if r["evidence"]["passed_driver"] is None and any(
+            o is not r
+            and o["driver_number"] == r["driver_number"]
+            and o["evidence"]["passed_driver"] is not None
+            and abs((o["date"] - r["date"]).total_seconds()) <= within_s
+            for o in rows
+        ):
+            continue
+        keep.append(r)
+    return keep
 
-        yellow_sectors = sorted(int(s) for s in active["sector"])
-        top = active.sort_values("level").iloc[-1]  # prioriza doble amarilla
-        evidence = {
-            "from_position": int(g.prev),
-            "to_position": int(g.position),
-            "passed_driver": passed,
-            "active_yellow_sectors": yellow_sectors,
-            "location_confirmed": False,
-        }
-        severity, sector, level = "baja", int(top["sector"]), top["level"]
-        note = (
-            "Ganancia de posición con amarilla activa. Falta confirmar que ocurrió "
-            "dentro del sector con bandera (ubicación/video)."
-        )
 
-        if use_location and passed is not None:
-            where = locate_pass(tel, int(g.driver_number), passed, g.date, ranges)
-            if where is not None:
-                if not where["passed"] or where["sector"] not in yellow_sectors:
-                    continue  # sin sobrepaso real, o sobrepaso legal fuera de la amarilla
+def _evaluate(
+    g,
+    passed,
+    active,
+    pos,
+    pit,
+    tel,
+    ranges,
+    pit_tolerance_s,
+    incident_drop,
+    incident_window_s,
+    trust_sector_map,
+) -> dict | None:
+    """Candidato para la ganancia `g` sobre el auto `passed`, o None si se descarta."""
+    if pit is not None and not pit.empty and passed is not None:
+        pits = pit[pit["driver_number"] == passed]
+        if ((pits["date"] - g.date).abs() <= pd.Timedelta(seconds=pit_tolerance_s)).any():
+            return None
+
+    # Si el auto "superado" pierde varias posiciones en poco tiempo, no fue un sobrepaso:
+    # se accidentó o se detuvo y los demás lo pasaron (Bakú 2024, Sainz y Pérez, vuelta 50).
+    if passed is not None:
+        span = pd.Timedelta(seconds=incident_window_s)
+        around = pos[
+            (pos["driver_number"] == passed)
+            & (pos["date"] >= g.date - span)
+            & (pos["date"] <= g.date + span)
+        ]
+        if not around.empty and around["position"].max() - around["position"].min() >= (
+            incident_drop
+        ):
+            return None
+
+    yellow_sectors = sorted(int(s) for s in active["sector"])
+    top = active.sort_values("level").iloc[-1]  # prioriza doble amarilla
+    evidence = {
+        "from_position": int(g.prev),
+        "to_position": int(g.position),
+        "passed_driver": passed,
+        "active_yellow_sectors": yellow_sectors,
+        "location_confirmed": False,
+    }
+    severity, sector, level = "baja", int(top["sector"]), top["level"]
+    note = (
+        "Ganancia de posición con amarilla activa. Falta confirmar que ocurrió "
+        "dentro del sector con bandera (ubicación/video)."
+    )
+
+    if tel is not None and passed is not None:
+        where = locate_pass(tel, int(g.driver_number), passed, g.date, ranges)
+        if where is not None:
+            if not where["passed"]:
+                return None  # sin sobrepaso real: reacomodo del feed de posiciones
+            evidence.update(
+                pass_lap_frac=where["lap_frac"],
+                pass_sector=where["sector"],
+                pass_at=str(where["date"]),
+            )
+            if where["sector"] in yellow_sectors:
                 sector = where["sector"]
                 level = active.loc[active["sector"] == sector, "level"].sort_values().iloc[-1]
                 severity = "media"
-                evidence.update(
-                    location_confirmed=True,
-                    pass_lap_frac=where["lap_frac"],
-                    pass_sector=sector,
-                    pass_at=str(where["date"]),
-                )
+                evidence["location_confirmed"] = True
                 note = (
                     "Sobrepaso confirmado con la ubicación dentro de un sector con amarilla. "
                     "Falta revisar el video (p. ej. si el otro auto estaba lento o con problemas)."
                 )
+            elif trust_sector_map:
+                return None  # sobrepaso legal, fuera de la zona con bandera
+            else:
+                evidence["pass_outside_yellow_per_map"] = True
+                note = (
+                    "Sobrepaso real con amarilla activa, fuera del sector con bandera según un "
+                    "mapa de sectores de otro año: el límite de la zona es dudoso. Revisar video."
+                )
 
-        rows.append(
-            {
-                "type": "overtake_under_yellow",
-                "severity": severity,
-                "driver_number": int(g.driver_number),
-                "lap_number": None,
-                "date": g.date,
-                "sector": sector,
-                "level": level,
-                "evidence": evidence,
-                "rule_note": note,
-            }
-        )
-    return pd.DataFrame(rows, columns=CANDIDATE_COLUMNS)
+    return {
+        "type": "overtake_under_yellow",
+        "severity": severity,
+        "driver_number": int(g.driver_number),
+        "lap_number": None,
+        "date": g.date,
+        "sector": sector,
+        "level": level,
+        "evidence": evidence,
+        "rule_note": note,
+    }

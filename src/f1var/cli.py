@@ -37,6 +37,9 @@ def run_detectors(session_dir: Path) -> pd.DataFrame:
     windows = flags.yellow_windows(rc, session_end)
     n_sectors = int(rc["sector"].max()) if "sector" in rc and rc["sector"].notna().any() else 20
     ranges, approx = track.sector_ranges(circuit, n_sectors)
+    year = sessions["year"].iloc[0] if "year" in sessions else None
+    map_year = track.sector_map_year(circuit)
+    map_is_current = not approx and (map_year is None or year is None or map_year == int(year))
 
     tel = track.build_telemetry(
         _read(session_dir, "car_data"), _read(session_dir, "location"), laps
@@ -44,7 +47,12 @@ def run_detectors(session_dir: Path) -> pd.DataFrame:
     found = [
         yellow_flags.detect(tel, windows, ranges, approx_zones=approx),
         overtakes.detect(
-            _read(session_dir, "position"), windows, _read(session_dir, "pit"), tel, ranges
+            _read(session_dir, "position"),
+            windows,
+            _read(session_dir, "pit"),
+            tel,
+            ranges,
+            trust_sector_map=map_is_current,
         ),
     ]
     found = [f for f in found if not f.empty]

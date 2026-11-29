@@ -20,6 +20,7 @@ class YellowThresholds:
     double_pct: float = 5.0  # ídem con doble amarilla
     lift_throttle: float = 90.0  # acelerador mínimo por debajo de esto = "levantó"
     min_reference_laps: int = 3
+    min_flag_coverage: float = 0.5  # por debajo, la pasada casi no vio la bandera: severidad baja
 
 
 def zone_passages(tel: pd.DataFrame, lo: float, hi: float) -> pd.DataFrame:
@@ -81,10 +82,17 @@ def detect(
             lifted = bool(p.min_throttle < thresholds.lift_throttle or p.max_brake > 0)
             if reduction_pct >= required:
                 continue
+            duration = (p.end - p.start).total_seconds()
+            overlap = (min(p.end, w.end) - max(p.start, w.start)).total_seconds()
+            coverage = max(overlap, 0.0) / duration if duration > 0 else 1.0
+            if coverage < thresholds.min_flag_coverage:
+                severity = "baja"
+            else:
+                severity = "media" if lifted else "alta"
             rows.append(
                 {
                     "type": "yellow_flag_slowing",
-                    "severity": "media" if lifted else "alta",
+                    "severity": severity,
                     "driver_number": int(p.driver_number),
                     "lap_number": int(p.lap_number),
                     "date": p.start,
@@ -99,6 +107,7 @@ def detect(
                         "min_throttle": float(p.min_throttle),
                         "max_brake": float(p.max_brake),
                         "reference_laps": int(len(ref)),
+                        "flag_coverage": round(coverage, 2),
                         "zone_lap_frac": [lo, hi],
                         "zone_is_approximate": approx_zones,
                         "thresholds": asdict(thresholds),

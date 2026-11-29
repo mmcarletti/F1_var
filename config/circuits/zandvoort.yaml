@@ -1,0 +1,27 @@
+# Zandvoort (2021), circuit_key 55.
+# Generado con `f1var circuit` desde la API de circuitos de MultiViewer.
+# lap_frac 0 = línea de control. Cada sector va desde su marcador hasta el siguiente.
+# Si la FIA cambia los sectores de un año a otro, regenerar con el año correcto.
+circuit_key: 55
+year: 2021
+source: api.multiviewer.app
+marshal_sectors:
+  2: [0.051, 0.122]
+  3: [0.122, 0.1478]
+  4: [0.1478, 0.178]
+  5: [0.178, 0.2167]
+  6: [0.2167, 0.2777]
+  7: [0.2777, 0.3353]
+  8: [0.3353, 0.3608]
+  9: [0.3608, 0.4066]
+  10: [0.4066, 0.4507]
+  11: [0.4507, 0.4971]
+  12: [0.4971, 0.5564]
+  13: [0.5564, 0.6277]
+  14: [0.6277, 0.7044]
+  15: [0.7044, 0.7562]
+  16: [0.7562, 0.8022]
+  17: [0.8022, 0.8593]
+  18: [0.8593, 0.9079]
+  19: [0.9079, 0.9947]
+  1: [0.9947, 1.051]

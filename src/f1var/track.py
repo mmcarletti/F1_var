@@ -59,6 +59,18 @@ def build_telemetry(
     return pd.concat(parts, ignore_index=True).dropna(subset=["speed", "lap_frac"])
 
 
+def _circuit_path(circuit: str, config_dir: Path) -> Path:
+    return config_dir / f"{circuit.lower().replace(' ', '_')}.yaml"
+
+
+def sector_map_year(circuit: str | None, config_dir: Path = CONFIG_DIR) -> int | None:
+    """Año del mapa de sectores de comisarios (MultiViewer puede devolver uno viejo)."""
+    if not circuit or not _circuit_path(circuit, config_dir).exists():
+        return None
+    year = yaml.safe_load(_circuit_path(circuit, config_dir).read_text()).get("year")
+    return int(year) if year is not None else None
+
+
 def sector_ranges(
     circuit: str | None, n_sectors: int, config_dir: Path = CONFIG_DIR
 ) -> tuple[dict[int, tuple[float, float]], bool]:
@@ -68,7 +80,7 @@ def sector_ranges(
     la vuelta en partes iguales y se devuelve approx=True para que quede marcado en la evidencia.
     """
     if circuit:
-        path = config_dir / f"{circuit.lower().replace(' ', '_')}.yaml"
+        path = _circuit_path(circuit, config_dir)
         if path.exists():
             data = yaml.safe_load(path.read_text())
             sectors = data["marshal_sectors"]
