@@ -9,17 +9,29 @@ similares, sin importar el equipo o el piloto, y que eso se pueda medir.
 
 > El sistema **propone, no sanciona**. Toda decisión es humana y queda justificada.
 
-## Qué detecta (MVP)
+## Qué detecta
 
 | Detector | Datos | Estado |
 |---|---|---|
-| Desaceleración insuficiente con bandera amarilla / doble amarilla | OpenF1: race_control, car_data, location, laps | ✅ v0 |
-| Sobrepaso bajo amarilla | OpenF1: position, pit | ✅ v0 (confianza baja, sin ubicación) |
+| Desaceleración insuficiente con bandera amarilla / doble amarilla | OpenF1: race_control, car_data, location, laps | ✅ v1: tiempo de aviso, tramo reaccionable, cada auto contra sus propias vueltas |
+| Sobrepaso bajo amarilla | OpenF1: position, pit, location | ✅ v2: confirmado con la ubicación |
 | Límites de pista | Posición + visión por computadora | 🔜 |
 | Toques leves | Proximidad + telemetría + radio + video | 🔜 |
 
 Además incluye **modo de revisión ciega**: los pilotos se muestran como "Auto A / Auto B" y el
 mapeo real queda sellado aparte hasta que se registra la decisión.
+
+## Casos con datos reales
+
+- **GP de Barcelona 2026, sector 10.** Nueve autos pasaron por la misma amarilla y solo Colapinto
+  fue sancionado (10 s). Con una regla fija, revisión ciega y cada auto comparado contra sus propias
+  vueltas, el sistema también manda a revisión a Lawson, que pasó 2 s detrás con más aviso, y deja
+  a Hamilton a criterio humano porque la bandera se encendió con él ya adentro del sector.
+  Reproducible con [`analysis/barcelona_2026.py`](analysis/barcelona_2026.py).
+- **GP de Países Bajos 2026, Zandvoort.** De 4 sancionados por bandera amarilla, el detector
+  encontró los 4. Reproducible con [`analysis/zandvoort_2026.py`](analysis/zandvoort_2026.py).
+
+El detalle de cada caso y los límites del método están en [`docs/detectors.md`](docs/detectors.md).
 
 ## Estructura
 
