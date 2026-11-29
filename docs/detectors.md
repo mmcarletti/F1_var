@@ -161,6 +161,26 @@ no se comparte con quien revisa.
 
 ## Validación con datos reales
 
+### Barcelona 2026: misma bandera, una sola sanción
+
+Sesión 11307, vuelta 40, amarilla en el sector 10 (curva 9) a las 13:58:31 UTC. Nueve autos
+pasaron por el sector con la bandera antes del virtual safety car (13:59:03). Los comisarios
+sancionaron a Colapinto con 10 s después de la carrera (cayó del 8° al 10°) y revisaron a
+Hamilton sin sancionarlo. Con la regla de F1_var (`analysis/barcelona_2026.py`):
+
+- **Colapinto:** 18,6 s de aviso; en el tramo reaccionable fue 2,4 % más rápido que su ritmo
+  normal (solo el 12 % de sus vueltas limpias fue más rápido). A revisión: coincide con la FIA.
+- **Hamilton:** estaba 1,5 s adentro del sector cuando se encendió la bandera (18 % del sector
+  para reaccionar): bandera sorpresiva, a criterio humano. Coincide con la FIA.
+- **Lawson:** 21 s de aviso, 2 s detrás de Colapinto, 0,5 % más rápido que su ritmo normal (36 %).
+  A revisión; la FIA no lo anotó. Fue el que heredó el 8° puesto.
+- **Los otros seis** (Gasly, Russell, Antonelli, Norris, Verstappen, Bearman): más lentos que su
+  ritmo normal (72 a 98 %).
+
+Con la misma sanción para Colapinto y Lawson, el orden del 8° al 10° habría sido Lindblad,
+Colapinto, Lawson. Un umbral fijo de 2 % sobre el sector entero marca a 5 de los 9; compararlos
+contra sus propias vueltas, en el tramo reaccionable, separa a los dos casos.
+
 ### Zandvoort 2026: 4 de 4 sancionados encontrados
 
 Sesión 11353, 72 vueltas, 73 amarillas de sector. Los comisarios sancionaron cuatro infracciones
