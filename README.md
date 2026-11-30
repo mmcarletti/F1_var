@@ -54,8 +54,12 @@ it.
 
 ![Audit log: the Lambda reads the latest hash, writes each event as an immutable object and moves the pointer with a conditional write; audit-verify walks the chain](docs/img/audit-chain.svg)
 
-**Where it's going: real time.** Kinesis and Flink for live rules, Step Functions to build each
-case file, SageMaker and Bedrock for evidence and precedents. The decision stays human.
+**Where it's going: real time.** Kinesis streams the race data, live rules detect candidates,
+Step Functions builds each case file, and SageMaker and Bedrock add evidence and precedents. The
+decision stays human. For the volume of an F1 race (20 cars, a few samples per second), the first
+version will be Kinesis plus a Lambda that keeps its state in DynamoDB: it only runs when data
+arrives and costs almost nothing between races. Managed Flink is the option if that falls short.
+More in [How real time would work](docs/architecture.md#how-real-time-would-work).
 
 ![Vision: Kinesis, Flink, EventBridge, Step Functions, SageMaker, Bedrock, DynamoDB and a stewards panel behind Cognito](docs/img/future.svg)
 
