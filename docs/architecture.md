@@ -1,145 +1,145 @@
-# Arquitectura
+# Architecture
 
-Parte técnica de la documentación (ver el [índice](README.md)). Este documento separa tres cosas que es fácil mezclar: **lo que existe hoy**, **lo que falta
-para cerrar la fase 1** (auditoría retroactiva) y **la visión a futuro**. Al final está la
-pregunta central del proyecto: quién decide si hay penalidad.
+Technical part of the documentation (see the [index](README.md)). This document separates three
+things that are easy to mix up: **what exists today**, **what's missing to complete phase 1**
+(the retroactive audit) and **the future vision**. It starts with the project's central question:
+who decides on a penalty.
 
-## 1. Quién decide si hay penalidad
+## 1. Who decides on a penalty
 
-**Ningún servicio de AWS decide. Decide siempre un comisario humano.**
+**No AWS service decides. A human steward always decides.**
 
-El software solo hace tres cosas:
+The software only does three things:
 
-1. **Detecta candidatos.** Los detectores (`src/f1var/detectors/`) son reglas en Python con
-   umbrales configurables, no un modelo que "juzga". Un candidato dice, por ejemplo: "el auto 44
-   pasó por el sector 7 con doble amarilla un 1,2 % más lento que en sus vueltas limpias, y el
-   umbral es 5 %". Los umbrales no son los oficiales de la FIA (no son públicos) y quedan
-   registrados en la evidencia de cada candidato.
-2. **Arma la evidencia.** Telemetría, ventana de bandera, vueltas de referencia y, en el futuro,
-   el clip de video y casos similares anteriores.
-3. **Registra todo.** Qué se propuso, qué se descartó, quién decidió, qué y por qué.
+1. **Detects candidates.** The detectors (`src/f1var/detectors/`) are Python rules with
+   configurable thresholds, not a model that "judges". A candidate says, for example: "car 44 went
+   through sector 7 under a double yellow 1.2% slower than on its clean laps, and the threshold is
+   5%". The thresholds are not the FIA's official ones (those aren't public) and are recorded in
+   each candidate's evidence.
+2. **Assembles the evidence.** Telemetry, the flag window, reference laps and, in the future, the
+   video clip and similar past cases.
+3. **Logs everything.** What was proposed, what was dismissed, who decided, what and why.
 
-Aunque en el futuro se sume IA (Bedrock para resumir un clip o SageMaker para detectar límites
-de pista), su salida es **más evidencia o un borrador**, nunca la decisión. La decisión tiene un
-autor humano identificado y una justificación escrita.
+Even if AI is added in the future (Bedrock to summarize a clip or SageMaker to detect track
+limits), its output is **more evidence or a draft**, never the decision. The decision has an
+identified human author and a written justification.
 
-### Cómo se garantiza (no solo por convención)
+### How it's enforced (not just by convention)
 
-Hoy la regla "el sistema propone, el humano decide" vale porque la salida es un CSV y la
-decisión no existe en el sistema. Cuando haya un flujo de revisión, la regla se hace cumplir con
-IAM:
+Today the rule "the system proposes, a human decides" holds because the output is a CSV and the
+decision doesn't exist in the system. Once there's a review flow, the rule is enforced with IAM:
 
-- El rol de los detectores puede **crear** casos en DynamoDB, pero una condición
-  `dynamodb:Attributes` le impide escribir los campos de decisión (`decision`, `decided_by`,
-  `justification`, `decided_at`).
-- Solo un comisario autenticado (Cognito) puede escribir esos campos, a través de una API que
-  completa `decided_by` con su identidad, no con un valor que mande el cliente.
-- Cada cambio de la tabla pasa por el stream a un registro inmutable (S3 Object Lock): si
-  alguien edita una decisión, la versión anterior queda.
+- The detectors' role can **create** cases in DynamoDB, but a `dynamodb:Attributes` condition
+  prevents it from writing the decision fields (`decision`, `decided_by`, `justification`,
+  `decided_at`).
+- Only an authenticated steward (Cognito) can write those fields, through an API that fills in
+  `decided_by` with their identity, not with a value sent by the client.
+- Every change to the table goes through the stream into an immutable record (S3 Object Lock): if
+  someone edits a decision, the previous version remains.
 
-![Quién decide: los detectores proponen, el comisario revisa a ciegas y decide, y cada paso queda en el registro inmutable](img/who-decides.svg)
+![Who decides: detectors propose, the steward reviews blind and decides, and every step goes into the immutable log](img/who-decides.svg)
 
-## 2. Lo que existe hoy
+## 2. What exists today
 
-![Estado actual: cómputo local, bootstrap aplicado en AWS, envs/dev en el PR sin aplicar y la Lambda auditora solo en código](img/current-state.svg)
+![Current state: local compute, the bootstrap applied in AWS, and the dev environment and audit Lambda in main but not applied yet](img/current-state.svg)
 
-**Qué corre y dónde:**
+**What runs and where:**
 
-- **Todo el cómputo es local.** `f1var ingest` baja una carrera de OpenF1 a Parquet;
-  `f1var detect` genera los candidatos en un CSV; `f1var circuit` genera el mapeo de sectores
-  de comisarios. Nada de esto corre en AWS.
-- **AWS hoy es solo infraestructura de base:** el state de Terraform, los roles que usa GitHub
-  Actions por OIDC y el presupuesto. Ninguno de esos recursos cobra por hora.
-- **`infra/envs/dev`** (data lake, catálogo, Athena, tabla de casos y bucket de auditoría) se
-  aplica recién cuando el PR entra a `main`, con aprobación manual en el environment `dev`.
-  Tampoco tiene nada prendido: se paga por almacenamiento, por GB escaneado en Athena y por
-  request en DynamoDB.
-- **No hay Lambdas, contenedores ni endpoints.**
+- **All compute is local.** `f1var ingest` downloads a race from OpenF1 to Parquet;
+  `f1var detect` produces the candidates in a CSV (and optionally in the data lake);
+  `f1var circuit` builds the marshal sector mapping. None of this runs in AWS.
+- **AWS today is only the base infrastructure (applied):** the Terraform state, the roles GitHub
+  Actions uses through OIDC, the permissions boundary and the budget. None of these resources is
+  billed by the hour.
+- **`infra/envs/dev`** (data lake, catalog, Athena, cases table, audit bucket and audit Lambda) is
+  in `main` but not applied yet: the apply runs from GitHub Actions, with manual approval in the
+  `dev` environment, once the repo variables are set. Nothing in it runs 24/7 either: you pay for
+  storage, per GB scanned in Athena and per request in DynamoDB and Lambda.
 
-### Seguridad de la infraestructura
+### Infrastructure security
 
-- **GitHub Actions no tiene claves de AWS.** Se autentica por OIDC y cada rol acepta solo
-  tokens de este repo: `plan` para PRs y `main`; `apply` solo para el environment `dev`, que
-  exige aprobación.
-- **El rol de apply no puede escalar a admin.** Solo crea roles `f1var-*` que lleven el
-  permissions boundary `f1var-workload-boundary` (servicios de datos y cómputo, sin IAM ni
-  Organizations). Además tiene denies explícitos: no puede modificar el boundary ni los roles de
-  GitHub, quitar boundaries ni usar IAM Identity Center (aplicado; verificado con
-  `iam simulate-principal-policy`). Tampoco puede saltear la retención del registro de auditoría
-  (`s3:BypassGovernanceRetention`; solo código, sin aplicar).
-- **`allowed_account_ids`:** Terraform se niega a correr en cualquier cuenta que no sea la
-  configurada (por variable, nunca en el código).
-- **El presupuesto mide el costo bruto**, sin créditos, para ver el consumo real aunque la
-  factura dé cero.
+- **GitHub Actions has no AWS keys.** It authenticates through OIDC and each role only accepts
+  tokens from this repo: `plan` for PRs and `main`; `apply` only for the `dev` environment, which
+  requires approval.
+- **The apply role can't escalate to admin.** It can only create `f1var-*` roles that carry the
+  `f1var-workload-boundary` permissions boundary (data and compute services, no IAM or
+  Organizations). It also has explicit denies: it can't modify the boundary or the GitHub roles,
+  remove boundaries or use IAM Identity Center (applied; verified with
+  `iam simulate-principal-policy`). It also can't bypass the audit log's retention
+  (`s3:BypassGovernanceRetention`; in main, not applied yet).
+- **`allowed_account_ids`:** Terraform refuses to run in any account other than the configured
+  one (set through a variable, never in the code).
+- **The budget measures gross cost**, without credits, so real usage shows up even when the bill
+  is zero.
 
-## 3. Lo que falta para cerrar la fase 1 (auditoría retroactiva)
+## 3. What's missing to complete phase 1 (retroactive audit)
 
-La fase 1 responde, con datos históricos: ¿qué candidatos claros nunca se investigaron? ¿Casos
-parecidos recibieron sanciones distintas?
+Phase 1 answers, with historical data: which clear candidates were never investigated? Did similar
+cases get different penalties?
 
-![Fase 1: decisiones de la FIA, temporada de OpenF1 y candidatos van al data lake; Athena los cruza; los casos a revisar van a DynamoDB y de ahí a la auditoría](img/phase-1.svg)
+![Phase 1: FIA decisions, the OpenF1 season and candidates go to the data lake; Athena cross-checks them; cases to review go to DynamoDB and from there to the audit log](img/phase-1.svg)
 
-**Piezas pendientes:**
+**Pending pieces:**
 
-1. **Ingesta de una temporada a S3**, particionada por año y sesión, con tablas en el catálogo
-   de Glue. Los candidatos ya tienen su camino: `f1var detect --lake s3://<lake>` los escribe en
-   `candidates/year=<año>/<session_key>.parquet` y la tabla `candidates` de Glue los expone a
-   Athena con partition projection (en código, sin aplicar).
-2. **Lambda auditora** (`src/f1var/audit.py`, `infra/envs/dev/audit.tf`; en código, sin
-   aplicar): consume el stream de DynamoDB y escribe cada cambio en el bucket con Object Lock,
-   encadenado por hash. Hasta que se aplique, el stream guarda los cambios 24 h y después se
-   pierden. Ver la sección 5.
-3. **Extracción de las decisiones de la FIA** (los PDF de cada GP) a una tabla consultable.
-4. **El cruce**, con las métricas de `docs/transparency.md`: tasa de investigación dado un
-   candidato, severidad dado un caso similar, con intervalos de confianza.
+1. **Ingesting a full season into S3**, partitioned by year and session, with tables in the Glue
+   catalog. The candidates already have their path: `f1var detect --lake s3://<lake>` writes them
+   to `candidates/year=<year>/<session_key>.parquet`, and the Glue `candidates` table exposes them
+   to Athena with partition projection (in main, not applied yet).
+2. **The audit Lambda** (`src/f1var/audit.py`, `infra/envs/dev/audit.tf`; in main, not applied
+   yet): it consumes the DynamoDB stream and writes every change to the Object Lock bucket,
+   hash-chained. Until it's applied, the stream keeps changes for 24 h and then they're lost. See
+   section 5.
+3. **Extracting the FIA decisions** (each GP's PDF documents) into a queryable table.
+4. **The cross-check**, with the metrics in `docs/transparency.md`: investigation rate given a
+   candidate and severity given a similar case, with confidence intervals.
 
-## 4. Visión a futuro (fases 2 a 4)
+## 4. Future vision (phases 2 to 4)
 
-Nada de esto existe todavía. Queda como dirección, no como compromiso.
+None of this exists yet. It's a direction, not a commitment.
 
-![Visión de las fases 2 a 4: Kinesis, Flink, EventBridge, Step Functions, SageMaker, Bedrock, DynamoDB y el panel de comisarios con Cognito](img/future.svg)
+![Vision for phases 2 to 4: Kinesis, Flink, EventBridge, Step Functions, SageMaker, Bedrock, DynamoDB and a stewards panel behind Cognito](img/future.svg)
 
-- **Fase 2, replay en vivo:** reemitir sesiones históricas a Kinesis a velocidad real y correr
-  las reglas en Flink. Es la forma de probar el tiempo real sin pagar los datos en vivo.
-- **Fase 3, video:** límites de pista y toques con visión por computadora. Antes de confiar en
-  un detector hay que medir su precisión por librea y por cobertura de TV (ver
-  `docs/transparency.md`, punto 8).
-- **Fase 4, jurisprudencia:** reglamento y decisiones previas en una Knowledge Base, para
-  sugerir sanciones por precedente y medir la consistencia.
+- **Phase 2, live replay:** re-emit historical sessions to Kinesis at real speed and run the rules
+  in Flink. It's the way to test real time without paying for live data.
+- **Phase 3, video:** track limits and contact with computer vision. Before trusting a detector,
+  its accuracy has to be measured per livery and per TV coverage (see `docs/transparency.md`,
+  point 8).
+- **Phase 4, precedent:** the regulations and previous decisions in a Knowledge Base, to suggest
+  penalties based on precedent and to measure consistency.
 
-Bedrock y SageMaker producen **evidencia y borradores**. La decisión sigue siendo del flujo de la
-sección 1.
+Bedrock and SageMaker produce **evidence and drafts**. The decision still follows the flow in
+section 1.
 
-## 5. Registro de auditoría encadenado
+## 5. Hash-chained audit log
 
-![Cadena de auditoría: la Lambda lee HEAD, escribe cada evento como objeto inmutable y mueve HEAD con escritura condicional](img/audit-chain.svg)
+![Audit log: the Lambda reads HEAD, writes each event as an immutable object and moves HEAD with a conditional write](img/audit-chain.svg)
 
-- **Cada evento es un objeto inmutable** con la imagen vieja y nueva del caso, el `event_id` del
-  stream y el hash del registro anterior. El nombre del objeto es su propio hash (SHA-256 del
-  JSON canónico).
-- **`chain/HEAD` apunta al último registro.** Se mueve con escritura condicional de S3: si dos
-  invocaciones escriben a la vez (dos shards del stream), una pierde, relee HEAD y reintenta.
-  La cadena nunca se bifurca; lo que escribió el intento perdido queda como huérfano.
-- **`f1var audit-verify --bucket <audit_bucket>`** recorre la cadena hasta el primer registro y
-  avisa si falta un eslabón, si un registro fue alterado o si se corta la secuencia. Informa
-  aparte los huérfanos y los duplicados.
-- **Garantía de al menos una vez:** un lote fallido se reintenta hasta que vence en el stream
-  (24 h). Es preferible frenar a saltearse eventos. Si la Lambda falla después de mover HEAD,
-  un evento puede quedar dos veces; el verificador lo marca por `event_id`.
-- **Permisos mínimos:** el rol solo lee el stream de la tabla, escribe y lee bajo `chain/` y
-  escribe sus logs. No tiene `DeleteObject` ni `BypassGovernanceRetention`, y lleva el
+- **Each event is an immutable object** with the case's old and new image, the stream's
+  `event_id` and the hash of the previous record. The object's name is its own hash (SHA-256 of
+  the canonical JSON).
+- **`chain/HEAD` points to the latest record.** It's moved with an S3 conditional write: if two
+  invocations write at the same time (two stream shards), one loses, re-reads HEAD and retries.
+  The chain never forks; whatever the losing attempt wrote is left as an orphan.
+- **`f1var audit-verify --bucket <audit_bucket>`** walks the chain back to the first record and
+  reports a missing link, an altered record or a broken sequence. It reports orphans and
+  duplicates separately.
+- **At-least-once guarantee:** a failed batch is retried until it expires in the stream (24 h).
+  Stopping is better than skipping events. If the Lambda fails after moving HEAD, an event may
+  appear twice; the verifier flags it by `event_id`.
+- **Least privilege:** the role only reads the table's stream, reads and writes under `chain/` and
+  writes its own logs. It has no `DeleteObject` or `BypassGovernanceRetention`, and it carries the
   boundary.
-- **Límite conocido:** en dev el bucket usa Object Lock en modo GOVERNANCE. El rol de apply
-  tiene un deny explícito de `s3:BypassGovernanceRetention`, pero un admin de la cuenta todavía
-  puede saltear la retención. En prod hay que usar modo COMPLIANCE, que no lo libera nadie, ni
-  el dueño de la cuenta.
+- **Known limitation:** in dev the bucket uses Object Lock in GOVERNANCE mode. The apply role has
+  an explicit deny on `s3:BypassGovernanceRetention`, but an account admin can still bypass the
+  retention. Production should use COMPLIANCE mode, which nobody can lift, not even the account
+  owner.
 
-## Costos
+## Costs
 
-- **Hoy:** prácticamente cero (state de Terraform y presupuesto).
-- **Fase 1:** S3, Athena por GB escaneado, DynamoDB on-demand y una Lambda por eventos. Con el
-  corte de 10 GB por query y el lifecycle de los resultados de Athena, el riesgo de una factura
-  sorpresa es bajo.
-- **Fases 2 a 4:** acá está lo caro (Kinesis y Flink se cobran por hora; los endpoints GPU y
-  Bedrock, por uso). Regla del proyecto: nada prendido 24/7, endpoints asíncronos con escala a
-  cero, y prender Kinesis/Flink solo durante un replay.
+- **Today:** practically zero (Terraform state and the budget).
+- **Phase 1:** S3, Athena per GB scanned, on-demand DynamoDB and an event-driven Lambda. With the
+  10 GB per-query cap and the lifecycle rule on Athena results, the risk of a surprise bill is
+  low.
+- **Phases 2 to 4:** this is where the cost is (Kinesis and Flink are billed by the hour; GPU
+  endpoints and Bedrock, per use). Project rule: nothing running 24/7, asynchronous endpoints that
+  scale to zero, and Kinesis/Flink switched on only during a replay.

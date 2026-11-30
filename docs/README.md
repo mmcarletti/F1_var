@@ -1,32 +1,31 @@
-# Documentación de F1_var
+# F1_var documentation
 
-La documentación está en dos capas. La primera explica el proyecto a cualquiera; la segunda es
-para quien quiera ver cómo está hecho.
+The documentation has two layers. The first explains the project to anyone; the second is for
+those who want to see how it's built.
 
-## Capa 1 · Para cualquiera
+## Layer 1 · For everyone
 
-- [Visión general](overview.md): qué es, quién decide si hay penalidad y cómo funciona.
-- [Principios de transparencia y equidad](transparency.md): revisión ciega, precedentes,
-  registro de descartes, registro inmutable y métricas normalizadas.
+- [Overview](overview.md): what it is, who decides on a penalty and how it works.
+- [Transparency and fairness principles](transparency.md): blind review, precedents, logging
+  dismissals, an immutable record and normalized metrics.
 
-## Capa 2 · Técnica
+## Layer 2 · Technical
 
-- [Datos y detectores](detectors.md): OpenF1, sectores de comisarios, cómo funciona cada
-  detector y qué guarda un candidato.
-- [Arquitectura](architecture.md): estado actual de la infraestructura, seguridad, registro de
-  auditoría encadenado, costos y hoja de ruta.
+- [Data and detectors](detectors.md): OpenF1, marshal sectors, how each detector works, what a
+  candidate stores, and the validation with real races.
+- [Architecture](architecture.md): current state of the infrastructure, security, the
+  hash-chained audit log, costs and roadmap.
 
-## Estado de cada pieza
+## Status of each piece
 
-En los documentos técnicos, cada componente indica en qué estado está:
+In the technical documents, each component states where it stands:
 
-- **Aplicado:** existe en AWS.
-- **En PR #1:** en el repo (`feat/scaffold-mvp`), sin aplicar.
-- **Solo código:** en la rama `feat/audit-lambda`, sin aplicar.
-- **Futuro:** no existe todavía.
+- **Applied:** it exists in AWS.
+- **In main, not applied yet:** the code is in the repo's `main` branch but hasn't been deployed.
+- **Future:** it doesn't exist yet.
 
-## Diagramas
+## Diagrams
 
-Los diagramas de arquitectura están en `docs/img/*.svg`, en estilo AWS y con paleta clara y
-oscura. Se generan con `python docs/img/build_diagrams.py`: para cambiar uno, se edita el script
-y se vuelve a correr, en vez de tocar el SVG a mano.
+The architecture diagrams are in `docs/img/*.svg`, in AWS style with a light and a dark palette.
+They are generated with `python docs/img/build_diagrams.py`: to change one, edit the script and
+run it again instead of editing the SVG by hand.

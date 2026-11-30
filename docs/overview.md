@@ -1,56 +1,55 @@
-# Visión general
+# Overview
 
-> **El sistema propone, el humano decide.**
+> **The system proposes, a human decides.**
 
-## Qué es
+## What it is
 
-En cada Gran Premio, los comisarios deciden si un piloto merece una sanción: si no frenó lo
-suficiente con bandera amarilla, si adelantó cuando no se podía, si se salió de la pista para
-ganar tiempo. Esas decisiones se discuten mucho, y es difícil saber si son consistentes entre
-carreras, equipos y pilotos.
+At every Grand Prix, the stewards decide whether a driver deserves a penalty: for not slowing
+down enough under a yellow flag, for overtaking when it wasn't allowed, for leaving the track to
+gain time. Those decisions are heavily debated, and it's hard to know whether they are consistent
+across races, teams and drivers.
 
-F1_var mira los datos públicos de cada carrera y marca los momentos que merecen una revisión. No
-reemplaza a los comisarios: les ahorra buscar y les deja todo listo para decidir, en un formato
-que después se puede auditar.
+F1_var looks at each race's public data and flags the moments that deserve a review. It doesn't
+replace the stewards: it saves them the search and has everything ready for them to decide, in a
+format that can be audited later.
 
-La primera etapa es una **auditoría retroactiva**: pasar los detectores por temporadas ya
-corridas y comparar lo que encuentran con las decisiones que publicó la FIA. Así se ve qué casos
-claros nunca se investigaron y qué casos parecidos tuvieron sanciones distintas.
+The first stage is a **retroactive audit**: running the detectors over past seasons and
+comparing what they find with the decisions the FIA published. That shows which clear cases were
+never investigated and which similar cases got different penalties.
 
-## Quién decide si hay penalidad
+## Who decides on a penalty
 
-**Un comisario. Ningún servicio, modelo ni regla automática decide.**
+**A steward. No service, model or automatic rule decides.**
 
-El software encuentra candidatos, arma la evidencia y registra todo. La decisión tiene siempre un
-autor humano con nombre y una justificación escrita. Si en el futuro se suma inteligencia
-artificial (para resumir un video o detectar una salida de pista), lo que produzca es evidencia o
-un borrador, nunca el veredicto.
+The software finds candidates, assembles the evidence and logs everything. A decision always has
+a named human author and a written justification. If artificial intelligence is added in the
+future (to summarize a video or detect a track-limits violation), what it produces is evidence or
+a draft, never the verdict.
 
-![Quién decide: los detectores proponen, el comisario revisa a ciegas y decide, y cada paso queda en el registro inmutable](img/who-decides.svg)
+![Who decides: detectors propose, the steward reviews blind and decides, and every step goes into the immutable log](img/who-decides.svg)
 
-Cuando exista el flujo de revisión, esta regla se va a hacer cumplir con permisos: el código que
-detecta no puede escribir los campos de la decisión. El detalle está en
-[Arquitectura](architecture.md#1-quién-decide-si-hay-penalidad).
+Once the review flow exists, this rule will be enforced with permissions: the code that detects
+cannot write the decision fields. The details are in
+[Architecture](architecture.md#1-who-decides-on-a-penalty).
 
-## Cómo funciona
+## How it works
 
-1. **Detectar.** Reglas sobre la telemetría y las banderas marcan momentos sospechosos, por
-   ejemplo un auto que pasó una doble amarilla casi a la misma velocidad que en una vuelta
-   normal.
-2. **Armar la evidencia.** Velocidad, acelerador, freno, la ventana de la bandera y las vueltas
-   limpias del mismo piloto para comparar. Más adelante, el clip de video y los casos similares
-   anteriores.
-3. **Revisar a ciegas.** El comisario ve "Auto A" y "Auto B", sin número ni equipo. La identidad
-   aparece recién cuando registra la decisión.
-4. **Registrar para siempre.** Candidatos, descartes, decisiones y justificaciones se guardan en
-   un registro que no se puede borrar ni editar.
+1. **Detect.** Rules over telemetry and flags flag suspicious moments, for example a car that went
+   through a double yellow at almost the same speed as on a normal lap.
+2. **Assemble the evidence.** Speed, throttle, brake, the flag window and the same driver's clean
+   laps for comparison. Later on, the video clip and similar past cases.
+3. **Review blind.** The steward sees "Car A" and "Car B", with no number or team. The identity
+   appears only once the decision is recorded.
+4. **Log it forever.** Candidates, dismissals, decisions and justifications are stored in a record
+   that can't be deleted or edited.
 
-## Qué existe hoy
+## What exists today
 
-- Detectores de desaceleración con amarilla y de sobrepaso con amarilla (versión 0), probados con
-  una sesión sintética. La ingesta contra datos reales todavía no se corrió.
-- Modo de revisión ciega.
-- La base de la infraestructura en AWS (cuenta, permisos, presupuesto). El data lake, la tabla de
-  casos y el registro de auditoría están escritos pero no aplicados.
+- Detectors for not slowing down under yellow (v1) and overtaking under yellow (v2), validated
+  with real 2024 and 2026 races (Baku, Zandvoort and Barcelona). See
+  [Data and detectors](detectors.md).
+- Blind review mode.
+- The base of the AWS infrastructure (account, permissions, budget). The data lake, the cases
+  table and the audit log are in the repo but not deployed yet.
 
-Los principios que guían todo esto están en [Transparencia y equidad](transparency.md).
+The principles behind all of this are in [Transparency and fairness](transparency.md).

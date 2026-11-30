@@ -33,7 +33,7 @@ mapping is sealed separately until the decision is recorded.
   found all 4. Reproducible with [`analysis/zandvoort_2026.py`](analysis/zandvoort_2026.py).
 
 The details of each case and the limitations of the method are in
-[`docs/detectors.md`](docs/detectors.md) (in Spanish).
+[`docs/detectors.md`](docs/detectors.md).
 
 ## Architecture
 
@@ -41,25 +41,25 @@ The details of each case and the limitations of the method are in
 Athena cross-checks candidates against stewards' decisions. Serverless, scaling to zero between
 races.
 
-![The data pipeline: OpenF1 data and FIA decisions go to an S3 data lake, Athena cross-checks candidates against stewards' decisions, cases go to DynamoDB and from there to the audit log](docs/img/en/phase-1.svg)
+![The data pipeline: OpenF1 data and FIA decisions go to an S3 data lake, Athena cross-checks candidates against stewards' decisions, cases go to DynamoDB and from there to the audit log](docs/img/phase-1.svg)
 
 **The system proposes, a human decides.** Detectors propose candidates with evidence; stewards
 review them blind and justify every decision, and every step goes into the immutable log.
 
-![Who decides: detectors propose a candidate, the steward reviews it blind, decides and justifies, and every step goes into the immutable log](docs/img/en/who-decides.svg)
+![Who decides: detectors propose a candidate, the steward reviews it blind, decides and justifies, and every step goes into the immutable log](docs/img/who-decides.svg)
 
 **An audit log that can't be rewritten.** Every change to a case is hash-chained into S3 with
 Object Lock. Altering or deleting any record breaks the chain, and `f1var audit-verify` detects
 it.
 
-![Audit log: the Lambda reads the latest hash, writes each event as an immutable object and moves the pointer with a conditional write; audit-verify walks the chain](docs/img/en/audit-chain.svg)
+![Audit log: the Lambda reads the latest hash, writes each event as an immutable object and moves the pointer with a conditional write; audit-verify walks the chain](docs/img/audit-chain.svg)
 
 **Where it's going: real time.** Kinesis and Flink for live rules, Step Functions to build each
 case file, SageMaker and Bedrock for evidence and precedents. The decision stays human.
 
-![Vision: Kinesis, Flink, EventBridge, Step Functions, SageMaker, Bedrock, DynamoDB and a stewards panel behind Cognito](docs/img/en/future.svg)
+![Vision: Kinesis, Flink, EventBridge, Step Functions, SageMaker, Bedrock, DynamoDB and a stewards panel behind Cognito](docs/img/future.svg)
 
-The diagrams are generated with `python docs/img/en/build_diagrams_en.py`.
+The diagrams are generated with `python docs/img/build_diagrams.py`.
 
 ## Layout
 
@@ -78,7 +78,7 @@ analysis/            reproducible analyses of real races
 config/circuits/     marshal sector mapping per circuit
 infra/bootstrap/     remote state, GitHub -> AWS OIDC, roles, budget (applied once)
 infra/envs/dev/      data lake, Athena, cases table, WORM audit log
-docs/                two-layer documentation, in Spanish (see docs/README.md)
+docs/                two-layer documentation (see docs/README.md)
 ```
 
 ## Local usage
@@ -136,6 +136,6 @@ admin. The bootstrap also creates a monthly budget with alerts at 50/80/100%, me
 - F1 broadcast footage is copyrighted: for video work, use your own material or footage from
   simulators.
 
-See the [documentation](docs/README.md) (in Spanish): an [overview](docs/overview.md) for
+See the [documentation](docs/README.md): an [overview](docs/overview.md) for
 everyone, and the technical part in [data and detectors](docs/detectors.md) and
 [architecture](docs/architecture.md).

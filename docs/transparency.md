@@ -1,41 +1,43 @@
-# Principios de transparencia y equidad
+# Transparency and fairness principles
 
-El objetivo no es asumir que hay sesgo, sino **poder medirlo**. Si existe, el sistema lo
-muestra con datos; si no existe, también, y eso refuerza la confianza en las decisiones.
+The goal isn't to assume there is bias, but to **be able to measure it**. If it exists, the
+system shows it with data; if it doesn't, it shows that too, and that strengthens trust in the
+decisions.
 
-## 1. El sistema propone, el humano decide
-Cada candidato llega con evidencia y una sugerencia. La decisión y su justificación son
-siempre de un comisario y quedan registradas.
+## 1. The system proposes, a human decides
+Every candidate comes with evidence and a suggestion. The decision and its justification always
+belong to a steward and are recorded.
 
-## 2. Revisión ciega
-Durante la revisión se muestra "Auto A vs Auto B": número oculto, telemetría anónima y video
-con la librea atenuada. La identidad se revela recién al registrar la decisión. Si la decisión
-cambia después de ver quién es, ese cambio queda en el registro.
+## 2. Blind review
+During review the steward sees "Car A vs Car B": hidden number, anonymous telemetry and video with
+the livery dimmed. The identity is revealed only when the decision is recorded. If the decision
+changes after seeing who it is, that change goes into the log.
 
-## 3. Consistencia contra precedentes
-Cada caso se describe con variables comparables (tipo, ventaja obtenida, consecuencia, sesión,
-reincidencia). Si la sanción se aparta mucho de casos similares, se exige justificación escrita.
+## 3. Consistency with precedent
+Each case is described with comparable variables (type, advantage gained, consequence, session,
+repeat offense). If a penalty departs significantly from similar cases, a written justification
+is required.
 
-## 4. Registrar también lo que no se investigó
-Todo candidato descartado queda en el log con quién lo descartó y por qué. Las omisiones son
-donde más fácil se esconde un sesgo.
+## 4. Log what wasn't investigated, too
+Every dismissed candidate stays in the log, with who dismissed it and why. Omissions are where
+bias hides most easily.
 
-## 5. Registro inmutable
-Candidatos, vistas, decisiones y justificaciones se escriben en S3 con Object Lock (WORM) y
-encadenados por hash. Nadie puede reescribir la historia.
+## 5. Immutable record
+Candidates, views, decisions and justifications are written to S3 with Object Lock (WORM) and
+hash-chained. Nobody can rewrite history.
 
-## 6. Portal público
-Cada decisión se publica con resumen de evidencia, lo que sugirió el sistema y, si el
-comisario se apartó, la diferencia y su justificación.
+## 6. Public portal
+Every decision is published with a summary of the evidence, what the system suggested and, if the
+steward departed from it, the difference and the justification.
 
-## 7. Métricas de equidad bien normalizadas
-- Tasa de investigación **dado un candidato**, por equipo y piloto (no sanciones absolutas).
-- Severidad **dado un caso similar**.
-- Tiempo hasta la decisión.
-- Corte por panel de comisarios (rotan por GP).
-- Siempre con intervalos de confianza: con pocos casos es fácil ver sesgos que son ruido.
+## 7. Properly normalized fairness metrics
+- Investigation rate **given a candidate**, by team and driver (not absolute penalty counts).
+- Severity **given a similar case**.
+- Time to decision.
+- Breakdown by stewards' panel (they rotate every GP).
+- Always with confidence intervals: with few cases, it's easy to see bias that is just noise.
 
-## 8. Auditar el propio modelo
-La visión por computadora puede tener sesgos propios (contraste de cada librea contra la línea
-blanca, más cobertura de TV para algunos equipos). Se mide la precisión por librea y por
-cobertura antes de confiar en un detector.
+## 8. Audit the model itself
+Computer vision can have biases of its own (each livery's contrast against the white line, more
+TV coverage for some teams). Accuracy is measured per livery and per coverage before trusting a
+detector.

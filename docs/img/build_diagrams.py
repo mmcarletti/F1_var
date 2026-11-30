@@ -1,4 +1,13 @@
-"""Genera los diagramas de arquitectura (estilo AWS) como SVG.
+"""Generates the English architecture diagrams (AWS style) as SVG, for the README.
+
+Usage:
+    python docs/img/build_diagrams.py   # writes docs/img/*.svg
+
+current-state.svg shows what is applied in AWS and what isn't (used in docs/architecture.md);
+the other diagrams show the design, without implementation status (used in the README).
+
+Original (Spanish) notes:
+
 
 Uso:
     python docs/img/build_diagrams.py              # escribe docs/img/*.svg (autocontenidos)
@@ -128,10 +137,10 @@ def svg(name, w, h, aria, body, standalone=False):
 # ---------- 1. Quién decide (carriles) ----------
 def who_decides(standalone=False):
     lanes = [
-        (120, "Detectores", "código", "lane"),
-        (350, "Tabla de casos", "DynamoDB", "lane"),
-        (580, "Comisario", "humano", "lane human"),
-        (810, "Registro inmutable", "S3 Object Lock", "lane"),
+        (120, "Detectors", "code", "lane"),
+        (350, "Cases table", "DynamoDB", "lane"),
+        (580, "Steward", "human", "lane human"),
+        (810, "Immutable log", "S3 Object Lock", "lane"),
     ]
     b = []
     for x, name, sub, cls in lanes:
@@ -140,19 +149,19 @@ def who_decides(standalone=False):
         b.append(t(x, 53, sub, "sub"))
         b.append(f'<line x1="{x}" y1="64" x2="{x}" y2="408" class="lifeline"/>')
     D, C, R, A = 120, 350, 580, 810
-    b.append(edge([(D, 104), (C - 4, 104)], "1 · propone candidato con evidencia", (D + C) / 2, 96))
-    b.append(edge([(C, 150), (A - 4, 150)], "2 · queda registrado", 465, 142, dashed=True))
     b.append(
-        edge([(R, 196), (C + 4, 196)], "3 · revisa a ciegas (Auto A / Auto B)", (C + R) / 2, 188)
+        edge([(D, 104), (C - 4, 104)], "1 · proposes a candidate with evidence", (D + C) / 2, 96)
     )
-    b.append(edge([(R, 242), (C + 4, 242)], "4 · decide y justifica", (C + R) / 2, 234))
-    b.append(edge([(C, 288), (A - 4, 288)], "5 · autor, decisión y hora", 465, 280, dashed=True))
+    b.append(edge([(C, 150), (A - 4, 150)], "2 · recorded", 465, 142, dashed=True))
+    b.append(edge([(R, 196), (C + 4, 196)], "3 · blind review (Car A / Car B)", (C + R) / 2, 188))
+    b.append(edge([(R, 242), (C + 4, 242)], "4 · decides and justifies", (C + R) / 2, 234))
+    b.append(edge([(C, 288), (A - 4, 288)], "5 · who, what and when", 465, 280, dashed=True))
     b.append(f'<rect x="{C - 40}" y="308" width="{R - C + 80}" height="34" rx="4" class="note"/>')
-    b.append(t((C + R) / 2, 330, "recién ahora se revela la identidad del piloto", "name"))
+    b.append(t((C + R) / 2, 330, "only now is the driver's identity revealed", "name"))
     b.append(
         edge(
             [(C, 380), (A - 4, 380)],
-            "6 · cualquier cambio posterior también",
+            "6 · any later change, too",
             465,
             372,
             dashed=True,
@@ -162,8 +171,8 @@ def who_decides(standalone=False):
         "who",
         930,
         420,
-        "Los detectores proponen un candidato; el comisario lo revisa a ciegas, decide y "
-        "justifica; cada paso queda en el registro inmutable.",
+        "Detectors propose a candidate; the steward reviews it blind, decides and "
+        "justifies; every step goes into the immutable log.",
         "\n".join(b),
         standalone,
     )
@@ -172,61 +181,59 @@ def who_decides(standalone=False):
 # ---------- 2. Estado actual ----------
 def current_state(standalone=False):
     b = [
-        group(20, 92, 160, 240, "Fuentes externas"),
-        tile(100, 140, GENERIC, "API", "OpenF1 API", "históricos 2023+", gsize=12),
-        tile(100, 245, GENERIC, "API", "MultiViewer API", "sectores", gsize=12),
-        group(250, 92, 180, 240, "Máquina local"),
+        group(20, 92, 160, 240, "External sources"),
+        tile(100, 140, GENERIC, "API", "OpenF1 API", "history 2023+", gsize=12),
+        tile(100, 245, GENERIC, "API", "MultiViewer API", "sectors", gsize=12),
+        group(250, 92, 180, 240, "Local machine"),
         tile(340, 140, GENERIC, ">_", "f1var CLI", "ingest · detect · circuit"),
-        tile(340, 254, GENERIC, "PQ", "Parquet", "por sesión"),
-        edge([(340, 222), (340, 249)], "escribe / lee", 348, 240, anchor="start"),
-        edge([(122, 162), (313, 162)], "descarga", 215, 154),
-        edge([(122, 262), (313, 178)], "sectores", 200, 214),
+        tile(340, 254, GENERIC, "PQ", "Parquet", "per session"),
+        edge([(340, 222), (340, 249)], "writes / reads", 348, 240, anchor="start"),
+        edge([(122, 162), (313, 162)], "downloads", 215, 154),
+        edge([(122, 262), (313, 178)], "sectors", 200, 214),
         group(20, 440, 410, 150, "GitHub"),
         tile(225, 470, GENERIC, "GH", "GitHub Actions", "ci · terraform", gsize=12),
         # AWS
         group(460, 20, 620, 592, "AWS Cloud", cls="cloud", label_cls="cloud-label", ly=42),
         group(480, 54, 580, 546, "Region us-east-1", cls="region", label_cls="region-label", ly=73),
-        group(500, 86, 540, 276, "infra/envs/dev", "en PR #1, sin aplicar", "st-pr"),
+        group(500, 86, 540, 276, "infra/envs/dev", "in main, not applied yet", "st-pr"),
         tile(570, 140, STORAGE, "S3", "S3", "data lake"),
-        tile(720, 140, ANALYTICS, "SQL", "Athena", "corte 10 GB/query", gsize=12),
+        tile(720, 140, ANALYTICS, "SQL", "Athena", "10 GB/query cap", gsize=12),
         tile(870, 140, ANALYTICS, "Glue", "Glue", "Data Catalog", gsize=11),
-        edge([(698, 162), (597, 162)], "consulta", 647, 154),
-        edge([(742, 162), (843, 162)], "esquema", 793, 154),
-        tile(570, 264, DATABASE, "DDB", "DynamoDB", "casos · on-demand", gsize=12),
+        edge([(698, 162), (597, 162)], "queries", 647, 154),
+        edge([(742, 162), (843, 162)], "schema", 793, 154),
+        tile(570, 264, DATABASE, "DDB", "DynamoDB", "cases · on-demand", gsize=12),
         tile(
             770,
             264,
             COMPUTE,
             "λ",
-            "Lambda auditora",
-            "solo código",
-            "sub st-code",
-            pending=True,
+            "Audit Lambda",
+            "stream consumer",
             gsize=20,
         ),
-        tile(970, 264, STORAGE, "S3", "S3 auditoría", "Object Lock"),
+        tile(970, 264, STORAGE, "S3", "S3 audit log", "Object Lock"),
         edge([(592, 286), (741, 286)], "stream", 667, 278),
-        edge([(799, 286), (943, 286)], "escribe registros", 871, 278),
-        group(500, 402, 540, 180, "infra/bootstrap", "aplicado", "st-ok"),
+        edge([(799, 286), (943, 286)], "writes records", 871, 278),
+        group(500, 402, 540, 180, "infra/bootstrap", "applied", "st-ok"),
         tile(570, 470, SECURITY, "OIDC", "IAM OIDC", "GitHub", gsize=11),
-        tile(670, 470, SECURITY, "IAM", "rol plan", "solo lectura", gsize=12),
-        tile(770, 470, SECURITY, "IAM", "rol apply", "con boundary", gsize=12),
-        tile(870, 470, STORAGE, "S3", "tfstate", "versionado"),
-        tile(970, 470, COST, "$", "Budgets", "USD 50/mes", gsize=18),
-        edge([(592, 492), (643, 492)], "asume", 618, 484),
-        curve("M570,468 C570,440 760,440 760,466", "asume", 665, 444),
+        tile(670, 470, SECURITY, "IAM", "plan role", "read-only", gsize=12),
+        tile(770, 470, SECURITY, "IAM", "apply role", "with boundary", gsize=12),
+        tile(870, 470, STORAGE, "S3", "tfstate", "versioned"),
+        tile(970, 470, COST, "$", "Budgets", "USD 50/month", gsize=18),
+        edge([(592, 492), (643, 492)], "assumes", 618, 484),
+        curve("M570,468 C570,440 760,440 760,466", "assumes", 665, 444),
         edge([(792, 492), (843, 492)], "state", 818, 484),
-        edge([(782, 466), (782, 365)], "terraform apply al mergear", 790, 386, anchor="start"),
+        edge([(782, 466), (782, 365)], "terraform apply on merge", 790, 386, anchor="start"),
         # entre grupos
-        edge([(362, 162), (543, 162)], "sube Parquet (opcional)", 452, 154, dashed=True),
-        edge([(247, 492), (543, 492)], "token OIDC, sin claves", 388, 484),
+        edge([(362, 162), (543, 162)], "uploads Parquet (optional)", 452, 154, dashed=True),
+        edge([(247, 492), (543, 492)], "OIDC token, no keys", 388, 484),
     ]
     return svg(
         "now",
         1100,
         620,
-        "Estado actual: el cómputo corre en la máquina local; en AWS solo está aplicado el "
-        "bootstrap; el entorno dev está en el PR sin aplicar y la Lambda auditora es solo código.",
+        "Current state: compute runs on the local machine; in AWS only the bootstrap is "
+        "applied; the dev environment and the audit Lambda are in main, not applied yet.",
         "\n".join(b),
         standalone,
     )
@@ -237,29 +244,29 @@ def audit_chain(standalone=False):
     b = [
         group(20, 20, 760, 262, "AWS Cloud", cls="cloud", label_cls="cloud-label", ly=42),
         group(40, 52, 720, 222, "Region us-east-1", cls="region", label_cls="region-label", ly=71),
-        tile(120, 130, DATABASE, "DDB", "DynamoDB", "tabla de casos", gsize=12),
+        tile(120, 130, DATABASE, "DDB", "DynamoDB", "cases table", gsize=12),
         tile(330, 130, COMPUTE, "λ", "Lambda", "audit-writer", gsize=20),
-        group(470, 84, 270, 178, "S3 auditoría · Object Lock", ly=252),
-        tile(540, 130, STORAGE, "HEAD", "chain/HEAD", "último hash", gsize=10),
+        group(470, 84, 270, 178, "S3 audit log · Object Lock", ly=252),
+        tile(540, 130, STORAGE, "HEAD", "chain/HEAD", "latest hash", gsize=10),
         tile(670, 130, STORAGE, "{ }", "chain/entries/", "HASH.json"),
-        edge([(142, 152), (303, 152)], "stream · vieja y nueva", 222, 144),
-        edge([(518, 140), (357, 140)], "1 · lee HEAD", 437, 132),
-        edge([(352, 162), (513, 162)], "3 · mueve HEAD (If-Match)", 437, 182),
+        edge([(142, 152), (303, 152)], "stream · old and new image", 222, 144),
+        edge([(518, 140), (357, 140)], "1 · reads HEAD", 437, 132),
+        edge([(352, 162), (513, 162)], "3 · moves HEAD (If-Match)", 437, 182),
         edge(
             [(330, 128), (330, 106), (670, 106), (670, 125)],
-            "2 · escribe cada evento (If-None-Match)",
+            "2 · writes each event (If-None-Match)",
             500,
             100,
         ),
         tile(880, 130, GENERIC, ">_", "audit-verify", "f1var · local"),
-        edge([(858, 152), (697, 152)], "verifica", 818, 172),
+        edge([(858, 152), (697, 152)], "verifies", 818, 172),
     ]
     return svg(
         "audit",
         960,
         300,
-        "La Lambda lee el último hash, escribe cada evento como objeto inmutable y mueve el "
-        "puntero con escritura condicional; audit-verify recorre la cadena.",
+        "The Lambda reads the latest hash, writes each event as an immutable object and moves the "
+        "pointer with a conditional write; audit-verify walks the chain.",
         "\n".join(b),
         standalone,
     )
@@ -268,47 +275,52 @@ def audit_chain(standalone=False):
 # ---------- 4. Fase 1: auditoría retroactiva ----------
 def phase_one(standalone=False):
     b = [
-        tile(70, 70, GENERIC, "PDF", "Decisiones FIA", "documentos por GP", gsize=12),
-        tile(70, 190, GENERIC, "API", "OpenF1 API", "temporada completa", gsize=12),
-        group(140, 40, 200, 380, "Máquina local o tarea batch"),
-        tile(240, 70, GENERIC, ">_", "extracción", "por hacer", "sub st-fut"),
-        tile(240, 190, GENERIC, ">_", "f1var ingest", "en PR #1", "sub st-pr"),
-        tile(240, 320, GENERIC, ">_", "f1var detect", "en PR #1", "sub st-pr"),
+        tile(70, 70, GENERIC, "PDF", "FIA decisions", "documents per GP", gsize=12),
+        tile(70, 190, GENERIC, "API", "OpenF1 API", "full season", gsize=12),
+        group(140, 40, 200, 380, "Local machine or batch job"),
+        tile(240, 70, GENERIC, ">_", "extraction", "PDF to table"),
+        tile(240, 190, GENERIC, ">_", "f1var ingest", "to Parquet"),
+        tile(240, 320, GENERIC, ">_", "f1var detect", "detectors"),
         group(380, 20, 580, 410, "AWS Cloud", cls="cloud", label_cls="cloud-label", ly=42),
         group(400, 52, 540, 366, "Region us-east-1", cls="region", label_cls="region-label", ly=71),
-        tile(480, 190, STORAGE, "S3", "S3 data lake", "en PR #1", "sub st-pr"),
-        tile(640, 190, ANALYTICS, "SQL", "Athena", "en PR #1", "sub st-pr", gsize=12),
-        tile(640, 320, DATABASE, "DDB", "DynamoDB casos", "en PR #1", "sub st-pr", gsize=12),
+        tile(480, 190, STORAGE, "S3", "S3 data lake", "by year and session"),
+        tile(640, 190, ANALYTICS, "SQL", "Athena", "queries", gsize=12),
+        tile(640, 320, DATABASE, "DDB", "DynamoDB cases", "to review", gsize=12),
         tile(
             790,
             320,
             COMPUTE,
             "λ",
-            "Lambda auditora",
-            "solo código",
-            "sub st-code",
-            pending=True,
+            "Audit Lambda",
+            "hash chain",
             gsize=20,
         ),
-        tile(890, 320, STORAGE, "S3", "S3 auditoría", "en PR #1", "sub st-pr"),
-        tile(1030, 190, GENERIC, "%", "métricas", "primer post", gsize=16),
-        edge([(92, 92), (213, 92)], "PDF por GP", 152, 84),
-        edge([(262, 92), (480, 92), (480, 185)], "decisiones FIA", 372, 84),
-        edge([(92, 212), (213, 212)], "temporada", 152, 204),
-        edge([(262, 212), (453, 212)], "Parquet por año y sesión", 357, 204),
-        edge([(458, 226), (267, 334)], "lee telemetría · escribe candidatos", 300, 262, both=True),
-        edge([(262, 342), (613, 342)], "casos a revisar (por hacer)", 440, 334, dashed=True),
-        edge([(618, 212), (507, 212)], "lee", 562, 204),
-        edge([(662, 212), (1003, 212)], "cruce candidatos ↔ FIA", 830, 204),
+        tile(890, 320, STORAGE, "S3", "S3 audit log", "Object Lock"),
+        tile(1030, 190, GENERIC, "%", "metrics", "fairness report", gsize=16),
+        edge([(92, 92), (213, 92)], "PDF per GP", 152, 84),
+        edge([(262, 92), (480, 92), (480, 185)], "FIA decisions", 372, 84),
+        edge([(92, 212), (213, 212)], "season", 152, 204),
+        edge([(262, 212), (453, 212)], "Parquet by year and session", 357, 204),
+        edge(
+            [(458, 226), (267, 334)],
+            "reads telemetry · writes candidates",
+            376,
+            298,
+            both=True,
+            anchor="start",
+        ),
+        edge([(262, 342), (613, 342)], "cases to review", 440, 334),
+        edge([(618, 212), (507, 212)], "reads", 562, 204),
+        edge([(662, 212), (1003, 212)], "candidates ↔ FIA cross-check", 830, 204),
         edge([(662, 342), (763, 342)], "stream", 712, 334),
-        edge([(817, 342), (863, 342)], "registra", 840, 312),
+        edge([(817, 342), (863, 342)], "logs", 840, 312),
     ]
     return svg(
         "phase1",
         1100,
         440,
-        "Fase 1: decisiones de la FIA, temporada de OpenF1 y candidatos van al data lake; Athena "
-        "los cruza; los casos a revisar van a DynamoDB y de ahí a la auditoría.",
+        "Phase 1: FIA decisions, the OpenF1 season and candidates go to the data lake; Athena "
+        "cross-checks them; cases to review go to DynamoDB and from there to the audit log.",
         "\n".join(b),
         standalone,
     )
@@ -317,48 +329,49 @@ def phase_one(standalone=False):
 # ---------- 5. Visión fases 2 a 4 ----------
 def future(standalone=False):
     b = [
-        tile(70, 150, GENERIC, "API", "OpenF1 en vivo", "o replay + video", gsize=12),
+        tile(70, 150, GENERIC, "API", "OpenF1 live", "or replay + video", gsize=12),
         group(
             140,
             20,
             940,
             370,
             "AWS Cloud",
-            "fases 2 a 4, futuro",
-            "st-fut",
+            "phases 2 to 4",
+            "glabel",
             cls="cloud",
             label_cls="cloud-label",
             ly=42,
         ),
         group(160, 52, 900, 330, "Region us-east-1", cls="region", label_cls="region-label", ly=71),
         tile(240, 150, ANALYTICS, "KDS", "Kinesis", "Data Streams", gsize=12),
-        tile(370, 150, ANALYTICS, "Flink", "Managed Flink", "reglas por sector", gsize=11),
-        tile(500, 150, INTEGRATION, "EB", "EventBridge", "candidato"),
-        tile(630, 150, INTEGRATION, "SF", "Step Functions", "expediente"),
-        tile(770, 84, ML, "SM", "SageMaker", "asíncrono · visión"),
-        tile(770, 222, ML, "BR", "Bedrock", "resumen · precedentes"),
-        tile(900, 150, DATABASE, "DDB", "DynamoDB", "casos", gsize=12),
-        tile(1010, 150, COMPUTE, "λ", "Lambda", "auditora", gsize=20),
-        tile(900, 296, SECURITY, "ID", "Panel de comisarios", "Cognito · modo ciego", gsize=12),
-        tile(1010, 296, STORAGE, "S3", "S3 auditoría", "Object Lock"),
-        edge([(92, 172), (213, 172)], "telemetría", 155, 164),
-        edge([(262, 172), (343, 172)], "eventos", 303, 164),
-        edge([(392, 172), (473, 172)], "candidato", 433, 164),
-        edge([(522, 172), (603, 172)], "dispara", 563, 164),
+        tile(370, 150, ANALYTICS, "Flink", "Managed Flink", "rules per sector", gsize=11),
+        tile(500, 150, INTEGRATION, "EB", "EventBridge", "candidate"),
+        tile(630, 150, INTEGRATION, "SF", "Step Functions", "case file"),
+        tile(770, 84, ML, "SM", "SageMaker", "async · vision"),
+        tile(770, 222, ML, "BR", "Bedrock", "summary · precedents"),
+        tile(900, 150, DATABASE, "DDB", "DynamoDB", "cases", gsize=12),
+        tile(1010, 150, COMPUTE, "λ", "Lambda", "audit", gsize=20),
+        tile(900, 296, SECURITY, "ID", "Stewards panel", "Cognito · blind mode", gsize=12),
+        tile(1010, 296, STORAGE, "S3", "S3 audit log", "Object Lock"),
+        edge([(92, 172), (213, 172)], "telemetry", 155, 164),
+        edge([(262, 172), (343, 172)], "events", 303, 164),
+        edge([(392, 172), (473, 172)], "candidate", 433, 164),
+        edge([(522, 172), (603, 172)], "triggers", 563, 164),
         edge([(652, 162), (745, 112)], "clip", 690, 126),
-        edge([(652, 184), (745, 238)], "contexto", 690, 228),
-        edge([(792, 110), (875, 160)], "evidencia", 842, 120),
-        edge([(792, 240), (875, 186)], "borrador", 842, 236),
+        edge([(652, 184), (745, 238)], "context", 690, 228),
+        edge([(792, 110), (875, 160)], "evidence", 842, 120),
+        edge([(792, 240), (875, 186)], "draft", 842, 236),
         edge([(922, 172), (985, 172)], "stream", 954, 164),
-        edge([(900, 232), (900, 291)], "decisión humana", 892, 266, both=True, anchor="end"),
-        edge([(1010, 232), (1010, 291)], "registros", 1018, 266, anchor="start"),
+        edge([(900, 232), (900, 291)], "human decision", 892, 266, both=True, anchor="end"),
+        edge([(1010, 232), (1010, 291)], "records", 1018, 266, anchor="start"),
     ]
     return svg(
         "future",
         1100,
         400,
-        "Visión: la telemetría entra por Kinesis, Flink detecta candidatos, Step Functions arma "
-        "el expediente con SageMaker y Bedrock, y el comisario decide desde un panel con Cognito.",
+        "Vision: telemetry comes in through Kinesis, Flink detects candidates, Step Functions "
+        "builds the case file with SageMaker and Bedrock, and the steward decides from a panel "
+        "behind Cognito.",
         "\n".join(b),
         standalone,
     )
