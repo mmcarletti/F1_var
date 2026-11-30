@@ -110,6 +110,53 @@ None of this exists yet. It's a direction, not a commitment.
 Bedrock and SageMaker produce **evidence and drafts**. The decision still follows the flow in
 section 1.
 
+### How real time would work
+
+Today the system works in batch: the race ends, we download all the data, run the detectors and
+get the list of candidates. That works for auditing, but not for helping the stewards during the
+race. For that, the data has to be processed as it arrives, second by second: position, speed and
+flags for 20 cars.
+
+The pieces, in the order the data flows through them:
+
+1. **Kinesis Data Streams, the "conveyor belt".** It receives the continuous flow of race data and
+   keeps it, in order, for a few hours. Everything downstream reads from it. In phase 2 we wouldn't
+   use live data (OpenF1 charges for it): we'd replay a past race, like Barcelona, at real speed,
+   as if it were happening.
+2. **Managed Service for Apache Flink, the "real-time detector".** Flink processes data streams
+   with memory. It's what `f1var detect` does today, but live: "the yellow came on in sector 10 →
+   follow every car that enters → measure its speed over the reactable stretch → compare it with
+   its previous laps". The key is that it remembers the context: which flags are active, each
+   driver's normal pace and where each car is. When something meets the rule, it emits a
+   "candidate" event.
+3. **EventBridge, the "doorbell".** It receives that event and notifies whoever needs it. It keeps
+   the pieces decoupled: the detector doesn't need to know what happens next.
+4. **Step Functions, the "case file builder".** A workflow that, for each candidate, gathers
+   everything needed to decide: it cuts the ±5 s video clip, asks **SageMaker** (computer vision)
+   to analyze it (for example, whether the car went off track) and asks **Bedrock** (generative
+   AI) for a summary and the most similar precedents. Everything is stored in the cases table
+   (**DynamoDB**).
+5. **The stewards panel, behind Cognito.** The steward sees the case file in blind mode, decides
+   and justifies. That decision, like any change, goes into the audit log (section 5).
+
+**With a real case**, the Barcelona yellow flag would look like this live: at 13:58:31 the flag
+comes on → the detector starts measuring the cars entering the sector → at 13:58:52 it flags that
+Colapinto went through faster than his normal pace → within seconds the steward has the case file
+with telemetry, the clip and precedents → and decides. Because the same rule measures every car,
+Lawson shows up on the screen 2 seconds later.
+
+Two caveats:
+
+- **Flink may be more than this needs.** It's 20 cars and a few samples per second, a small
+  volume. Flink shines with millions of events, and it's billed by the hour while it's running. A
+  simpler, cheaper option is Kinesis plus a **Lambda** that processes each batch of data and keeps
+  the state (active flags, each car's pace) in DynamoDB: it only runs when data arrives and costs
+  almost nothing between races. The plan is to start there and move to Flink only if it falls
+  short.
+- **Live, the rule changes slightly.** Today each driver's "normal pace" comes from their clean laps
+  over the whole race. Live, mid-race, only the laps already driven exist. That's why the
+  simulation should run both ways (after the race and as a live replay) and compare them.
+
 ## 5. Hash-chained audit log
 
 ![Audit log: the Lambda reads HEAD, writes each event as an immutable object and moves HEAD with a conditional write](img/audit-chain.svg)
